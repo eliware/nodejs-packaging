@@ -1,6 +1,6 @@
 {
   "name": "@eliware/nodejs-packaging",
-  "version": "15.2.0",
+  "version": "15.2.1",
   "type": "module",
   "description": "Reproducible Node.js package builds, signed repositories, runtime images, and release provenance.",
   "keywords": [
