@@ -104,7 +104,7 @@ test("uses the process environment for logged commands when no environment is su
   }
 });
 
-test("preserves spawn errors in local log files", async () => {
+test("writes generic spawn failures to local log files", async () => {
   const child = new EventEmitter();
   child.stdout = new PassThrough();
   child.stderr = new PassThrough();
@@ -118,7 +118,9 @@ test("preserves spawn errors in local log files", async () => {
   await expect(
     runCommand("node", [], { logPath: "/virtual/logs/error.log", logName: "spawn" }),
   ).rejects.toThrow("spawn failed");
-  await expect(fs.readFile("/virtual/logs/error.log", "utf8")).resolves.toContain("spawn failed");
+  await expect(fs.readFile("/virtual/logs/error.log", "utf8")).resolves.toContain(
+    "command could not start",
+  );
 });
 
 test("reports command exit, signal, and spawn failures", async () => {

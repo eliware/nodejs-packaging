@@ -33,9 +33,11 @@ export default function conductorLock({
         stale =
           !Number.isSafeInteger(owner.pid) || owner.pid < 1 || !(await isProcessAlive(owner.pid));
       } catch (ownerError) {
-        if (ownerError.code !== "ENOENT" && !(ownerError instanceof SyntaxError)) throw ownerError;
-        const lockInfo = await getInfo(lockPath);
-        stale = Date.now() - lockInfo.mtimeMs > 5 * 60 * 1000;
+        if (ownerError.code === "ENOENT") {
+          const lockInfo = await getInfo(lockPath);
+          stale = Date.now() - lockInfo.mtimeMs > 5 * 60 * 1000;
+        } else if (ownerError instanceof SyntaxError) stale = false;
+        else throw ownerError;
       }
       if (!stale) throw new Error(`conductor lock is held: ${lockPath}`, { cause: error });
       const stalePath = `${lockPath}.stale-${runId}-${randomUUID()}`;

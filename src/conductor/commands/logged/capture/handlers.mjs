@@ -19,7 +19,7 @@ export default function createCaptureHandlers(options = {}) {
             quiet: options.quiet,
           })
         : { stdout, stderr };
-      return formatExitDetail(code, safe.stderr);
+      return formatExitDetail(code, safe.stdout, safe.stderr);
     },
   };
 }

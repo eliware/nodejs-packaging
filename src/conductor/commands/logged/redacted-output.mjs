@@ -7,11 +7,11 @@ export default function createRedactedOutputHandlers(options) {
   return {
     onStdout: () => {},
     onStderr: () => {},
-    onError: async (error) => {
+    onError: async (_error) => {
       await writeRedactedCommandOutput({
         file: options.logPath,
         name: options.logName,
-        stderr: error.message,
+        stderr: "command could not start",
         env,
       });
     },

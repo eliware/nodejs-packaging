@@ -62,3 +62,16 @@ test("propagates unexpected process inspection errors", async () => {
   });
   await expect(lock.acquireLock(lockPath)).rejects.toThrow("process inspection failed");
 });
+
+test("keeps a lock with malformed owner JSON held", async () => {
+  const stateRoot = "/virtual/lock-malformed-json";
+  const lockPath = path.join(stateRoot, "lock");
+  await fs.mkdir(lockPath, { recursive: true });
+  await fs.writeFile(path.join(lockPath, "owner.json"), "{");
+  const lock = conductorLock({
+    stateRoot,
+    runId: "run-4",
+    getInfo: async () => ({ mtimeMs: 0 }),
+  });
+  await expect(lock.acquireLock(lockPath)).rejects.toThrow("conductor lock is held");
+});

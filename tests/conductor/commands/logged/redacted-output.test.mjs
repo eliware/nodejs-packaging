@@ -18,11 +18,14 @@ test("redacts command errors and output before logging and streaming", async () 
     stderr,
   });
   await handlers.onError(new Error(secret));
+  const errorLog = await fs.readFile("/virtual/logs/redacted.log", "utf8");
   await handlers.onExit({ stdout: secret, stderr: "warning" });
   const log = await fs.readFile("/virtual/logs/redacted.log", "utf8");
   expect(log).not.toContain(secret);
   expect(stdout.write).toHaveBeenCalledWith(expect.stringContaining("[REDACTED]"));
   expect(stderr.write).toHaveBeenCalledWith("warning");
+  expect(errorLog).toContain("command could not start");
+  expect(errorLog).not.toContain(secret);
 });
 
 test("uses the current environment by default", async () => {

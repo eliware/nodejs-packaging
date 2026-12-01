@@ -1,3 +1,4 @@
-export default function formatExitDetail(code, stderr) {
-  return code === 0 ? "" : `: ${stderr}`;
+export default function formatExitDetail(code, stdout, stderr) {
+  const detail = [stdout, stderr].filter(Boolean).join("\n");
+  return code === 0 ? "" : `: ${detail}`;
 }
