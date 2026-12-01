@@ -67,77 +67,69 @@ test("rejects a non-Node.js 26 image version before accessing the repository", a
   }
 });
 
-test("builds and smoke-checks the image without publishing it", async () => {
-  await setup();
-  successfulDocker();
-  const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
-  try {
-    await main(["--version", version, "ignored"]);
-    const record = JSON.parse(
-      await fs.readFile(
-        path.join(process.cwd(), "artifacts/images", version, "image.json"),
-        "utf8",
-      ),
-    );
-    expect(record).toEqual(
-      expect.objectContaining({
-        repository: "ghcr.io/eliware/centos10-node26",
-        tag: version,
-        digest: null,
-        published: false,
-        base_image_digest: baseDigest,
-        validation: "passed",
-      }),
-    );
-    expect(spawnSync).toHaveBeenCalledWith(
-      "docker",
-      expect.arrayContaining([`REPOSITORY_GENERATION=generation-1`]),
-      expect.any(Object),
-    );
-    expect(output).toHaveBeenCalled();
-  } finally {
-    output.mockRestore();
-    delete process.env.NODEJS_REPOSITORY_URL;
-  }
-});
-
-test("pushes a checked image and records the registry digest", async () => {
-  await setup();
-  successfulDocker();
-  const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
-  try {
-    await main(["--version", version, "--push"]);
-    const record = JSON.parse(
-      await fs.readFile(
-        path.join(process.cwd(), "artifacts/images", version, "image.json"),
-        "utf8",
-      ),
-    );
-    expect(record).toEqual(expect.objectContaining({ digest: registryDigest, published: true }));
-    expect(spawnSync).toHaveBeenCalledWith(
-      "docker",
-      ["push", `ghcr.io/eliware/centos10-node26:${version}`],
-      expect.any(Object),
-    );
-    expect(spawnSync).toHaveBeenCalledWith(
-      "docker",
-      [
-        "tag",
-        `ghcr.io/eliware/centos10-node26:${version}`,
-        "ghcr.io/eliware/centos10-node26:latest",
-      ],
-      expect.any(Object),
-    );
-    expect(spawnSync).toHaveBeenCalledWith(
-      "docker",
-      ["push", "ghcr.io/eliware/centos10-node26:latest"],
-      expect.any(Object),
-    );
-  } finally {
-    stdout.mockRestore();
-    delete process.env.NODEJS_REPOSITORY_URL;
-  }
-});
+test.each([false, true])(
+  "builds and smoke-checks the image with push enabled: %s",
+  async (push) => {
+    await setup();
+    successfulDocker();
+    const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      await main(["--version", version, ...(push ? ["--push"] : [])]);
+      const record = JSON.parse(
+        await fs.readFile(
+          path.join(process.cwd(), "artifacts/images", version, "image.json"),
+          "utf8",
+        ),
+      );
+      expect(record).toEqual(
+        expect.objectContaining({
+          repository: "ghcr.io/eliware/centos10-node26",
+          tag: version,
+          base_image_digest: baseDigest,
+          validation: "passed",
+          digest: push ? registryDigest : null,
+          published: push,
+        }),
+      );
+      expect(spawnSync).toHaveBeenCalledWith(
+        "docker",
+        expect.arrayContaining([`REPOSITORY_GENERATION=generation-1`]),
+        expect.any(Object),
+      );
+      expect(output).toHaveBeenCalled();
+      if (push) {
+        expect(spawnSync).toHaveBeenCalledWith(
+          "docker",
+          ["push", `ghcr.io/eliware/centos10-node26:${version}`],
+          expect.any(Object),
+        );
+        expect(spawnSync).toHaveBeenCalledWith(
+          "docker",
+          [
+            "tag",
+            `ghcr.io/eliware/centos10-node26:${version}`,
+            "ghcr.io/eliware/centos10-node26:latest",
+          ],
+          expect.any(Object),
+        );
+        expect(spawnSync).toHaveBeenCalledWith(
+          "docker",
+          ["push", "ghcr.io/eliware/centos10-node26:latest"],
+          expect.any(Object),
+        );
+      } else {
+        expect(spawnSync).not.toHaveBeenCalledWith(
+          "docker",
+          expect.arrayContaining(["push"]),
+          expect.any(Object),
+        );
+      }
+    } finally {
+      output.mockRestore();
+      delete process.env.NODEJS_REPOSITORY_URL;
+    }
+  },
+);
 
 test("publishes latest from a recorded image without rebuilding it", async () => {
   await setup();
