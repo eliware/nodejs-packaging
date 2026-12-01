@@ -1,10 +1,10 @@
 # Release Notes
 
-## 15.2.1 — 2026-11-23
+## 16.0.0 — 2026-12-01
 
 ### Changed
 
-- The lockfile updates 41 compatible packages.
+- The package updates @eliware/common, @eliware/discord-webhook, and @eliware/test to version 16.0.0.
 
 ## 15.2.0 — 2026-11-19
 

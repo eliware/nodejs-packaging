@@ -1,4 +1,4 @@
-version: "15.2"
+version: "16.0"
 description: Defines Node.js package and image release requirements.
 directives:
   - id: E-7101.0
