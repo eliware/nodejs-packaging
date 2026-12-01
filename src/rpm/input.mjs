@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import generateFilesModule from "../generate/files.mjs";
 import parseArguments from "../cli/arguments.mjs";
+import validateRpmBuildHost from "./build-host.mjs";
 
 const { hashFile: defaultHashFile } = generateFilesModule();
 
@@ -25,10 +26,7 @@ export default async function loadRpmInput(argv, dependencies = {}) {
     throw new Error("release input does not target CentOS Stream 10 x86_64");
 
   const osRelease = dependencies.osRelease || (await read("/etc/os-release", "utf8"));
-  if (!/^ID="?centos"?$/m.test(osRelease) || !/^VERSION_ID="?10/m.test(osRelease))
-    throw new Error("run RPM packaging on a CentOS Stream 10 host");
-  if ((dependencies.architecture || process.arch) !== "x64")
-    throw new Error("run RPM packaging on an x86_64 host");
+  validateRpmBuildHost(osRelease, dependencies.architecture || process.arch);
 
   const archive = path.join(path.dirname(releaseInput), input.source.file);
   const hashFile = dependencies.hashFile || defaultHashFile;

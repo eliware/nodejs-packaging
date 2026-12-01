@@ -62,18 +62,6 @@ test("rejects missing, invalid, and unsupported release inputs", async () => {
   ).rejects.toThrow("does not target CentOS Stream 10");
 });
 
-test("requires the CentOS Stream 10 x86_64 build host", async () => {
-  await expect(
-    loadRpmInput(
-      ["--version", "26.13.1"],
-      dependencies(releaseInput(), { osRelease: "ID=ubuntu" }),
-    ),
-  ).rejects.toThrow("CentOS Stream 10 host");
-  await expect(
-    loadRpmInput(["--version", "26.13.1"], dependencies(releaseInput(), { architecture: "arm64" })),
-  ).rejects.toThrow("x86_64 host");
-});
-
 test("rejects invalid archive checksum and npm package metadata", async () => {
   const archiveMismatch = dependencies();
   archiveMismatch.hashFile.mockReset().mockResolvedValueOnce("wrong");
