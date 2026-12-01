@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import validateGenerationIntegrity from "../../../src/publish/rollback/integrity-validation.mjs";
+import validateGenerationIntegrity from "../../../../src/publish/rollback/validation/integrity.mjs";
 
 test("checks the declared inventory and all generation file hashes", async () => {
   const validateInventory = jest.fn();

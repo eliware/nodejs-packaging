@@ -1,8 +1,7 @@
 import path from "node:path";
 import validateGenerationId from "./generation-id.mjs";
-import validateGenerationMetadata from "./metadata/validation.mjs";
-import validateGenerationIntegrity from "./integrity-validation.mjs";
-import readGenerationMetadata from "./metadata/reader.mjs";
+import validateGenerationIntegrity from "./validation/integrity.mjs";
+import validateAndReadGenerationMetadata from "./validation/metadata.mjs";
 
 export default async function validateGeneration(
   repositoryRoot,
@@ -12,9 +11,12 @@ export default async function validateGeneration(
 ) {
   validateGenerationId(generation);
   const root = path.join(repositoryRoot, ".generations", generation);
-  const { active, manifest, manifestPath } = await readGenerationMetadata(root, load);
+  const { manifest, manifestPath } = await validateAndReadGenerationMetadata(
+    root,
+    generation,
+    load,
+  );
   const signature = `${manifestPath}.asc`;
-  validateGenerationMetadata(active, manifest, generation);
   await validateGenerationIntegrity(root, manifest, dependencies);
   return { root, manifest: manifestPath, signature };
 }
