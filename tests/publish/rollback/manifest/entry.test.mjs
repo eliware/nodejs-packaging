@@ -20,11 +20,6 @@ test.each([
   { path: "file.rpm", sha256: "invalid", size: 4 },
   { path: "file.rpm", sha256: hash, size: "4" },
   { path: "file.rpm", sha256: hash, size: -1 },
-  { path: "/outside", sha256: hash, size: 4 },
-  { path: "../outside", sha256: hash, size: 4 },
-  { path: "dir/../outside", sha256: hash, size: 4 },
-  { path: "dir\\..\\outside", sha256: hash, size: 4 },
-  { path: "..", sha256: hash, size: 4 },
 ])("rejects invalid entry %o", (entry) => {
   expect(() => validateManifestEntry(root, entry)).toThrow(
     "generation manifest contains an invalid file entry",

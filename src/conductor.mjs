@@ -7,7 +7,7 @@ import runRelease from "./conductor/release/run.mjs";
 import conductorRuntime from "./conductor/runtime.mjs";
 import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
 import runConductorBoundary from "./conductor/failure-handling.mjs";
-import validateConductorRepositoryUrl from "./conductor/runtime/repository-url.mjs";
+import validateConductorPreflight from "./conductor/runtime/preflight.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
@@ -35,9 +35,7 @@ export default async function runConductor({
   await runConductorBoundary({
     run: async () => {
       lockHeld = await acquireLock(lockPath);
-      if (!dryRun && !hasDiscordWebhook())
-        throw new Error("DISCORD_WEBHOOK is not configured in the conductor environment");
-      validateConductorRepositoryUrl(repositoryUrl, dryRun);
+      validateConductorPreflight({ repositoryUrl, dryRun, hasDiscordWebhook });
       const { release, npmRelease, currentBaseDigest, plan, nodeVersion } =
         await prepareReleasePlan({
           repositoryUrl,

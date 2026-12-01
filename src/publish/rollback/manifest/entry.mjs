@@ -1,4 +1,4 @@
-import path from "node:path";
+import resolveSafeManifestPath from "./path.mjs";
 
 export default function validateManifestEntry(root, entry) {
   const relative = entry?.path;
@@ -11,14 +11,6 @@ export default function validateManifestEntry(root, entry) {
     (entry.size !== undefined && (!Number.isInteger(entry.size) || entry.size < 0))
   )
     throw new Error("generation manifest contains an invalid file entry");
-  const file = path.resolve(root, relative);
-  if (
-    path.isAbsolute(relative) ||
-    path.win32.isAbsolute(relative) ||
-    relative.split(/[\\/]/).includes("..") ||
-    path.relative(root, file).startsWith(`..${path.sep}`) ||
-    path.relative(root, file) === ".."
-  )
-    throw new Error("generation manifest contains an invalid file entry");
+  const file = resolveSafeManifestPath(root, relative);
   return { relative, file };
 }

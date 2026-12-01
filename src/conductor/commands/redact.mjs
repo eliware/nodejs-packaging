@@ -1,10 +1,7 @@
 import { redactText } from "@eliware/common";
-import filterSecretCandidates from "./secret-values/filter.mjs";
-import isSecretValue from "./secret-values/classify.mjs";
+import collectSecretValues from "./secret-values/collect.mjs";
 
 export default function redactCommandOutput(text, env = process.env) {
-  const secrets = filterSecretCandidates(env)
-    .filter(([name, value]) => isSecretValue(name, value))
-    .map(([, value]) => value);
+  const secrets = collectSecretValues(env);
   return redactText(text, { secrets, maxOutputLength: Number.MAX_SAFE_INTEGER });
 }
