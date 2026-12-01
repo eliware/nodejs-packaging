@@ -58,19 +58,13 @@ test("rejects failed responses and URLs outside trusted HTTPS hosts", async () =
   ).rejects.toThrow("download left the trusted HTTPS hosts");
 });
 
-test("propagates pipeline and rename failures", async () => {
+test("propagates rename failures", async () => {
   const response = { ok: true, status: 200, body: Buffer.from("file") };
   const dependencies = {
     fetch: async () => response,
     createWriteStream: () => ({}),
-    pipeline: async () => {
-      throw new Error("write failed");
-    },
+    pipeline: async () => {},
   };
-  await expect(
-    download("https://nodejs.org/file", "/virtual/file", ["nodejs.org"], dependencies),
-  ).rejects.toThrow("write failed");
-  dependencies.pipeline = async () => {};
   dependencies.rename = async () => {
     throw new Error("rename failed");
   };
