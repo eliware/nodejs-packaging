@@ -62,6 +62,16 @@ test("rejects a manifest that omits a generation file", async () => {
   ).rejects.toThrow("generation manifest does not list every generation file");
 });
 
+test("matches complete manifests regardless of file ordering", async () => {
+  const nodeFile = { path: "el10/x86_64/stable/node.rpm", sha256: hash, size: 4 };
+  const activeFile = { path: "metadata/active-generation.json", sha256: hash, size: 4 };
+  const dependencies = fixtures({ files: [nodeFile, activeFile] });
+  dependencies.listFiles.mockResolvedValue([activeFile, nodeFile]);
+  await expect(
+    validateGeneration(repositoryRoot, generation, dependencies.load, dependencies),
+  ).resolves.toMatchObject({ root });
+});
+
 test("validates and resolves a complete retained generation", async () => {
   const dependencies = fixtures();
   await expect(

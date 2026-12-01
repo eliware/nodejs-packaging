@@ -37,8 +37,12 @@ export default async function validateGeneration(
     "metadata/release-manifest.json.asc",
     "metadata/repository-index.json",
   ]);
-  const expectedFiles = actualFiles.filter((file) => !excluded.has(file.path));
-  const declaredFiles = record.files;
+  const expectedFiles = actualFiles
+    .filter((file) => !excluded.has(file.path))
+    .sort((left, right) => left.path.localeCompare(right.path));
+  const declaredFiles = [...record.files].sort((left, right) =>
+    left.path.localeCompare(right.path),
+  );
   if (
     new Set(declaredFiles.map((file) => file.path)).size !== declaredFiles.length ||
     JSON.stringify(declaredFiles) !== JSON.stringify(expectedFiles)

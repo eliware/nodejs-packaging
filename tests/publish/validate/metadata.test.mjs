@@ -79,6 +79,47 @@ test("registers the local image schema for release-record references", async () 
   expect(() => ajv.compile(releaseRecordSchema)).not.toThrow();
 });
 
+test("validates image records in every catalog release and image history", async () => {
+  const imageSchema = {
+    $id: "https://eliware.org/schemas/nodejs/image-record-0.1.0.json",
+    type: "object",
+    required: ["ready"],
+  };
+  await fs.writeFile(`${schemaRoot}/image-record.schema.json`, JSON.stringify(imageSchema));
+  await fs.writeFile(
+    `${schemaRoot}/catalog.schema.json`,
+    JSON.stringify({
+      type: "object",
+      properties: {
+        stable: {
+          type: "object",
+          properties: {
+            latest: { $ref: "#/$defs/release" },
+            items: { type: "array", items: { $ref: "#/$defs/release" } },
+          },
+        },
+        images: { type: "array", items: { $ref: imageSchema.$id } },
+      },
+      $defs: {
+        release: {
+          type: "object",
+          properties: { image: { $ref: imageSchema.$id } },
+        },
+      },
+    }),
+  );
+  await fs.writeFile(
+    `${root}/metadata/catalog.json`,
+    JSON.stringify({
+      stable: { latest: { image: { ready: true } }, items: [{ image: {} }] },
+      images: [],
+    }),
+  );
+  await expect(validatePublishedMetadata(root, { schemaRoot })).rejects.toThrow(
+    "published metadata schema validation failed",
+  );
+});
+
 test("rejects malformed generation timestamps", async () => {
   const schemaPath = `${schemaRoot}/active-generation.schema.json`;
   const activePath = `${root}/metadata/active-generation.json`;

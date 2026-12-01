@@ -32,7 +32,10 @@
       "properties": { "available": { "const": false } },
       "additionalProperties": false
     },
-    "images": { "type": "array" }
+    "images": {
+      "type": "array",
+      "items": { "$ref": "https://eliware.org/schemas/nodejs/image-record-0.1.0.json" }
+    }
   },
   "$defs": {
     "target": {
@@ -86,7 +89,8 @@
         },
         "validation": { "type": "object", "required": ["status", "record_path"] },
         "provenance_path": { "type": "string" },
-        "generation_id": { "type": "string" }
+        "generation_id": { "type": "string" },
+        "image": { "$ref": "https://eliware.org/schemas/nodejs/image-record-0.1.0.json" }
       }
     }
   }
