@@ -1,5 +1,6 @@
 import conductorDockerImage from "./docker-image.mjs";
 import waitForPublishedRelease from "./release-wait.mjs";
+import getJson from "./repository/http.mjs";
 
 export default function conductorRepository({
   repositoryUrl,
@@ -7,20 +8,11 @@ export default function conductorRepository({
   runCommand,
   runCommandCapture,
 }) {
-  async function getJson(url) {
-    const response = await fetch(url, {
-      cache: "no-store",
-      headers: { "cache-control": "no-cache" },
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!response.ok) throw new Error(`${new URL(url).pathname} returned HTTP ${response.status}`);
-    return response.json();
-  }
-
+  const fetchJson = (url) => getJson(url);
   return {
-    getJson,
+    getJson: fetchJson,
     ...conductorDockerImage({ baseImage, runCommand, runCommandCapture }),
     waitForPublishedRelease: (version, npmVersion) =>
-      waitForPublishedRelease({ repositoryUrl, getJson }, version, npmVersion),
+      waitForPublishedRelease({ repositoryUrl, getJson: fetchJson }, version, npmVersion),
   };
 }
