@@ -80,7 +80,7 @@ test("rejects incomplete manifests, unsafe paths, and changed generation files",
   const badMetadata = fixtures({ catalog_sha256: "b".repeat(64) });
   await expect(
     validateGeneration(repositoryRoot, generation, badMetadata.load, badMetadata),
-  ).rejects.toThrow("generation metadata integrity check failed");
+  ).rejects.toThrow("generation file integrity check failed: metadata/catalog.json");
 });
 
 test("uses filesystem defaults to verify a retained generation", async () => {

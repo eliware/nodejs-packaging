@@ -13,8 +13,7 @@ export default async function validateManifestFiles(root, files, dependencies = 
       relative.length === 0 ||
       typeof entry.sha256 !== "string" ||
       !/^[a-f0-9]{64}$/.test(entry.sha256) ||
-      !Number.isInteger(entry.size) ||
-      entry.size < 0
+      (entry.size !== undefined && (!Number.isInteger(entry.size) || entry.size < 0))
     )
       throw new Error("generation manifest contains an invalid file entry");
     const file = path.resolve(root, relative);
@@ -26,7 +25,10 @@ export default async function validateManifestFiles(root, files, dependencies = 
       throw new Error("generation manifest contains an invalid file entry");
     const info = await getLstat(file);
     if (!info.isFile()) throw new Error(`generation file is not a regular file: ${relative}`);
-    if ((await hash(file)) !== entry.sha256 || info.size !== entry.size)
+    if (
+      (await hash(file)) !== entry.sha256 ||
+      (entry.size !== undefined && info.size !== entry.size)
+    )
       throw new Error(`generation file integrity check failed: ${relative}`);
   }
 }

@@ -1,7 +1,6 @@
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import validateGenerationId from "./generation-id.mjs";
-import hashFile from "../files/hash.mjs";
 import validateManifestFiles from "./manifest-files.mjs";
 
 export default async function validateGeneration(
@@ -31,11 +30,17 @@ export default async function validateGeneration(
     !Array.isArray(record.files)
   )
     throw new Error("generation manifest is not publication ready");
-  const hash = dependencies.hashFile || hashFile;
-  await validateManifestFiles(root, record.files, dependencies);
-  const catalogHash = await hash(path.join(root, "metadata/catalog.json"));
-  const repositoryHash = await hash(path.join(root, "el10/x86_64/stable/repodata/repomd.xml"));
-  if (catalogHash !== record.catalog_sha256 || repositoryHash !== record.repository_metadata_sha256)
-    throw new Error("generation metadata integrity check failed");
+  await validateManifestFiles(
+    root,
+    [
+      ...record.files,
+      { path: "metadata/catalog.json", sha256: record.catalog_sha256 },
+      {
+        path: "el10/x86_64/stable/repodata/repomd.xml",
+        sha256: record.repository_metadata_sha256,
+      },
+    ],
+    dependencies,
+  );
   return { root, manifest, signature };
 }
