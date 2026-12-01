@@ -1,5 +1,5 @@
 import { defaultPolicy, redactValue } from "@eliware/common";
-import createSecretAliases from "./aliases.mjs";
+import createSecretAliases from "./name-aliases.mjs";
 
 export default function isSecretValue(name, value) {
   const values = Object.fromEntries(createSecretAliases(name).map((alias) => [alias, value]));
