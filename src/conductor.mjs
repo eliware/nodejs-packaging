@@ -2,14 +2,11 @@
 import discoverLatestRelease from "./discover/release.mjs";
 import discoverLatestNpm from "./discover/npm.mjs";
 import prepareReleasePlan from "./conductor/release/plan.mjs";
-import discordNotifierModule from "./discord-notifier.mjs";
-const { hasDiscordWebhook, notifyConductor } = discordNotifierModule();
 import generateReleaseReport from "./report/generate.mjs";
 import runRelease from "./conductor/release/run.mjs";
 import conductorRuntime from "./conductor/runtime.mjs";
-import conductorCommandsModule from "./conductor/commands.mjs";
+import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
 import runConductorBoundary from "./conductor/failure-handling.mjs";
-const commands = conductorCommandsModule();
 export default async function runConductor({
   root,
   repositoryRoot,
@@ -22,6 +19,7 @@ export default async function runConductor({
 }) {
   let stage = "preflight";
   let lockHeld = false;
+  const { hasDiscordWebhook, notifyConductor, commands } = createConductorDependencies();
   const runtime = conductorRuntime({
     root,
     stateRoot,
