@@ -60,9 +60,11 @@ export default function planRelease({
         ? "nodejs-update"
         : npmUpdate
           ? "npm-update"
-          : baseImageUpdate
-            ? "base-image-update"
-            : "no-updates";
+          : !publishedImageDigest
+            ? "image-publication-repair"
+            : !publishedBaseImageDigest || publishedBaseImageDigest !== currentBaseImageDigest
+              ? "base-image-update"
+              : "no-updates";
   return {
     nodeUpdate,
     npmUpdate,

@@ -127,13 +127,14 @@ test("removes a newly created lock when the owner record cannot be written", asy
   await expect(fs.stat(lockPath)).rejects.toMatchObject({ code: "ENOENT" });
 });
 
-test("propagates invalid lock owner process identifiers", async () => {
+test("recovers locks with invalid owner process identifiers", async () => {
   const stateRoot = "/virtual/conductor-invalid-owner";
   const lockPath = path.join(stateRoot, "lock");
   const state = conductorState({ stateRoot, runId: "run-6" });
   await fs.mkdir(lockPath, { recursive: true });
   await fs.writeFile(path.join(lockPath, "owner.json"), JSON.stringify({ pid: "invalid" }));
-  await expect(state.acquireLock(lockPath)).rejects.toThrow();
+  await expect(state.acquireLock(lockPath)).resolves.toBe(true);
+  await expect(state.releaseLock(lockPath)).resolves.toBe(true);
 });
 
 test("treats permission denied as a live lock owner", async () => {
@@ -147,6 +148,22 @@ test("treats permission denied as a live lock owner", async () => {
   });
   try {
     await expect(state.acquireLock(lockPath)).rejects.toThrow("conductor lock is held");
+  } finally {
+    kill.mockRestore();
+  }
+});
+
+test("propagates unexpected process inspection errors", async () => {
+  const stateRoot = "/virtual/conductor-process-error";
+  const lockPath = path.join(stateRoot, "lock");
+  const state = conductorState({ stateRoot, runId: "run-process-error" });
+  await fs.mkdir(lockPath, { recursive: true });
+  await fs.writeFile(path.join(lockPath, "owner.json"), JSON.stringify({ pid: 12345 }));
+  const kill = jest.spyOn(process, "kill").mockImplementation(() => {
+    throw Object.assign(new Error("process inspection failed"), { code: "EIO" });
+  });
+  try {
+    await expect(state.acquireLock(lockPath)).rejects.toThrow("process inspection failed");
   } finally {
     kill.mockRestore();
   }

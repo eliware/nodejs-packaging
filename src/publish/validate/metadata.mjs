@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
 import validateImageRecord from "./image.mjs";
 
 const names = [
@@ -14,10 +15,11 @@ export default async function validatePublishedMetadata(
   root,
   {
     schemaRoot = path.resolve("config/schemas"),
-    ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false }),
+    ajv = new Ajv2020({ allErrors: true, strict: false }),
     readFileImpl = readFile,
   } = {},
 ) {
+  addFormats(ajv);
   const imageSchema = JSON.parse(
     await readFileImpl(path.join(schemaRoot, "image-record.schema.json"), "utf8"),
   );

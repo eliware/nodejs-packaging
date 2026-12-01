@@ -37,3 +37,28 @@ test("uses a unique stale-lock path when a previous recovery path exists", async
   );
   await lock.releaseLock(lockPath);
 });
+
+test("recovers a lock with a malformed process id", async () => {
+  const stateRoot = "/virtual/lock-malformed-owner";
+  const lockPath = path.join(stateRoot, "lock");
+  await fs.mkdir(lockPath, { recursive: true });
+  await fs.writeFile(path.join(lockPath, "owner.json"), JSON.stringify({ pid: "invalid" }));
+  const lock = conductorLock({ stateRoot, runId: "run-2" });
+  await expect(lock.acquireLock(lockPath)).resolves.toBe(true);
+  await expect(lock.releaseLock(lockPath)).resolves.toBe(true);
+});
+
+test("propagates unexpected process inspection errors", async () => {
+  const stateRoot = "/virtual/lock-process-error";
+  const lockPath = path.join(stateRoot, "lock");
+  await fs.mkdir(lockPath, { recursive: true });
+  await fs.writeFile(path.join(lockPath, "owner.json"), JSON.stringify({ pid: 1234 }));
+  const lock = conductorLock({
+    stateRoot,
+    runId: "run-3",
+    isProcessAlive: () => {
+      throw new Error("process inspection failed");
+    },
+  });
+  await expect(lock.acquireLock(lockPath)).rejects.toThrow("process inspection failed");
+});

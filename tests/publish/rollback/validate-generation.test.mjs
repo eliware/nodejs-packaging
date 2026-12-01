@@ -41,7 +41,12 @@ function fixtures(overrides = {}) {
     file.endsWith("active-generation.json") ? JSON.stringify(active) : JSON.stringify(manifest),
   );
   const hashFile = jest.fn(async () => hash);
-  const lstat = jest.fn(async () => ({ size: 4, isFile: () => true }));
+  const lstat = jest.fn(async () => ({
+    size: 4,
+    isFile: () => true,
+    isDirectory: () => true,
+    isSymbolicLink: () => false,
+  }));
   const listFiles = jest.fn(async () => manifest.files);
   return { load, hashFile, lstat, listFiles };
 }

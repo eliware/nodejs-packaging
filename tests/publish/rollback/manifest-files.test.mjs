@@ -15,7 +15,12 @@ const hash = "a".repeat(64);
 function dependencies(overrides = {}) {
   return {
     hashFile: jest.fn(async () => hash),
-    lstat: jest.fn(async () => ({ size: 4, isFile: () => true })),
+    lstat: jest.fn(async () => ({
+      size: 4,
+      isFile: () => true,
+      isDirectory: () => true,
+      isSymbolicLink: () => false,
+    })),
     ...overrides,
   };
 }
@@ -59,6 +64,20 @@ test("rejects non-files and changed file contents", async () => {
       hashFile: jest.fn(async () => "b".repeat(64)),
     }),
   ).rejects.toThrow("generation file integrity check failed");
+});
+
+test("rejects manifest paths through symbolic link directories", async () => {
+  const entry = { path: "linked/file.rpm", sha256: hash, size: 4 };
+  const lstat = jest.fn(async () => ({
+    size: 4,
+    isFile: () => true,
+    isDirectory: () => true,
+    isSymbolicLink: () => true,
+  }));
+  await expect(validateManifestFiles(root, [entry], { ...dependencies(), lstat })).rejects.toThrow(
+    "generation file has an unsafe parent directory",
+  );
+  expect(lstat).toHaveBeenCalledTimes(1);
 });
 
 test("uses filesystem defaults to validate manifest files", async () => {

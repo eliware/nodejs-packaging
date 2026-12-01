@@ -78,3 +78,27 @@ test("registers the local image schema for release-record references", async () 
   await validatePublishedMetadata(root, { schemaRoot, ajv });
   expect(() => ajv.compile(releaseRecordSchema)).not.toThrow();
 });
+
+test("rejects malformed generation timestamps", async () => {
+  const schemaPath = `${schemaRoot}/active-generation.schema.json`;
+  const activePath = `${root}/metadata/active-generation.json`;
+  const oldSchema = await fs.readFile(schemaPath, "utf8");
+  const oldActive = await fs.readFile(activePath, "utf8");
+  await fs.writeFile(
+    schemaPath,
+    JSON.stringify({
+      type: "object",
+      required: ["generated"],
+      properties: { generated: { type: "string", format: "date-time" } },
+    }),
+  );
+  await fs.writeFile(activePath, JSON.stringify({ generated: "not-a-timestamp" }));
+  try {
+    await expect(validatePublishedMetadata(root, { schemaRoot })).rejects.toThrow(
+      "published metadata schema validation failed",
+    );
+  } finally {
+    await fs.writeFile(schemaPath, oldSchema);
+    await fs.writeFile(activePath, oldActive);
+  }
+});

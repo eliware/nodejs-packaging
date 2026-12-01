@@ -25,6 +25,14 @@ export default async function validateManifestFiles(root, files, dependencies = 
       path.relative(root, file) === ".."
     )
       throw new Error("generation manifest contains an invalid file entry");
+    const parentParts = relative.split(/[\\/]/).slice(0, -1);
+    let parent = root;
+    for (const part of parentParts) {
+      parent = path.join(parent, part);
+      const parentInfo = await getLstat(parent);
+      if (!parentInfo.isDirectory() || parentInfo.isSymbolicLink())
+        throw new Error(`generation file has an unsafe parent directory: ${relative}`);
+    }
     const info = await getLstat(file);
     if (!info.isFile()) throw new Error(`generation file is not a regular file: ${relative}`);
     if (

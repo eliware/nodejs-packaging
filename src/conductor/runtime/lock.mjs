@@ -30,7 +30,8 @@ export default function conductorLock({
       let stale = false;
       try {
         const owner = JSON.parse(await readOwner(path.join(lockPath, "owner.json"), "utf8"));
-        stale = !(await isProcessAlive(owner.pid));
+        stale =
+          !Number.isSafeInteger(owner.pid) || owner.pid < 1 || !(await isProcessAlive(owner.pid));
       } catch (ownerError) {
         if (ownerError.code !== "ENOENT" && !(ownerError instanceof SyntaxError)) throw ownerError;
         const lockInfo = await getInfo(lockPath);
