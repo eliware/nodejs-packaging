@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import readGenerationMetadata from "../../../src/publish/rollback/metadata-reader.mjs";
+import readGenerationMetadata from "../../../../src/publish/rollback/metadata/reader.mjs";
 
 test("loads and parses active metadata and the release manifest", async () => {
   const root = "/virtual/generation";

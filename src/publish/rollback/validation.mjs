@@ -1,8 +1,8 @@
 import path from "node:path";
 import validateGenerationId from "./generation-id.mjs";
-import validateGenerationMetadata from "./metadata.mjs";
-import validateGenerationIntegrity from "./integrity.mjs";
-import readGenerationMetadata from "./metadata-reader.mjs";
+import validateGenerationMetadata from "./metadata/validation.mjs";
+import validateGenerationIntegrity from "./integrity-validation.mjs";
+import readGenerationMetadata from "./metadata/reader.mjs";
 
 export default async function validateGeneration(
   repositoryRoot,

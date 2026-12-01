@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import validateGenerationMetadata from "../../../src/publish/rollback/metadata.mjs";
+import validateGenerationMetadata from "../../../../src/publish/rollback/metadata/validation.mjs";
 
 const generation = "node-v26.1.2-el10-x86_64-20261120112233";
 const active = { metadata_version: "0.1.0", schema: 1, generation };
