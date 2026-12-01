@@ -34,7 +34,19 @@ test("verifies and restores the requested retained stable generation", async () 
       gpgHome: "/keys",
     }),
   ).resolves.toBe(generation);
-  expect(activateGeneration).toHaveBeenCalled();
+  expect(activateGeneration).toHaveBeenCalledWith(
+    expect.objectContaining({
+      repositoryRoot: root,
+      generationRoot: `${root}/.generations/${generation}`,
+      rootFiles: [
+        {
+          source: "keys/RPM-GPG-KEY-ELIWARE-NODEJS",
+          destination: "keys/RPM-GPG-KEY-ELIWARE-NODEJS",
+        },
+        { source: "nodejs26.repo", destination: "nodejs26.repo" },
+      ],
+    }),
+  );
   const verify = jest.fn(() => ({ status: 0, stdout: signatureStatus }));
   await expect(
     rollbackGeneration(root, generation, {
@@ -47,7 +59,7 @@ test("verifies and restores the requested retained stable generation", async () 
   expect(verify).toHaveBeenCalled();
 });
 
-test("rejects invalid and unsigned generations", async () => {
+test("does not activate a generation after signature verification fails", async () => {
   const root = "/virtual/rollback-bad";
   const generation = "node-v26.1.2-el10-x86_64-20261120112233";
   const activate = jest.fn();
