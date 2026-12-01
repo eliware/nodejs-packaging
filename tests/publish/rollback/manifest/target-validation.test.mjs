@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import inspectManifestTarget from "../../../../src/publish/rollback/manifest/target.mjs";
+import inspectManifestTarget from "../../../../src/publish/rollback/manifest/target-validation.mjs";
 
 test("checks parent directories and returns a regular file status", async () => {
   const root = path.resolve("/virtual/generation");

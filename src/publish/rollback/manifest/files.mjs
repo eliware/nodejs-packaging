@@ -1,7 +1,7 @@
 import { lstat } from "node:fs/promises";
 import hashFile from "../../files/hash.mjs";
 import validateManifestEntry from "./entry.mjs";
-import inspectManifestTarget from "./target.mjs";
+import inspectManifestTarget from "./target-validation.mjs";
 
 export default async function validateManifestFiles(root, files, dependencies = {}) {
   const hash = dependencies.hashFile || hashFile;
