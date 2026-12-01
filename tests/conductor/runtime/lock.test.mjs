@@ -17,3 +17,23 @@ test("acquires and releases a lock owned by the current run", async () => {
   );
   await expect(lock.releaseLock(lockPath)).resolves.toBe(true);
 });
+
+test("uses a unique stale-lock path when a previous recovery path exists", async () => {
+  const stateRoot = "/virtual/lock-stale-collision";
+  const lockPath = path.join(stateRoot, "lock");
+  const existingStalePath = `${lockPath}.stale-run-1`;
+  await fs.mkdir(lockPath, { recursive: true });
+  await fs.writeFile(path.join(lockPath, "owner.json"), JSON.stringify({ pid: 12345 }));
+  await fs.mkdir(existingStalePath, { recursive: true });
+  await fs.writeFile(path.join(existingStalePath, "marker"), "preserve previous recovery");
+  const lock = conductorLock({ stateRoot, runId: "run-1", isProcessAlive: async () => false });
+
+  await expect(lock.acquireLock(lockPath)).resolves.toBe(true);
+  await expect(fs.readFile(path.join(existingStalePath, "marker"), "utf8")).resolves.toBe(
+    "preserve previous recovery",
+  );
+  await expect(fs.readFile(path.join(lockPath, "owner.json"), "utf8")).resolves.toContain(
+    '"run_id": "run-1"',
+  );
+  await lock.releaseLock(lockPath);
+});

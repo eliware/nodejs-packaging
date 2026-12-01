@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -36,7 +37,7 @@ export default function conductorLock({
         stale = Date.now() - lockInfo.mtimeMs > 5 * 60 * 1000;
       }
       if (!stale) throw new Error(`conductor lock is held: ${lockPath}`, { cause: error });
-      const stalePath = `${lockPath}.stale-${runId}`;
+      const stalePath = `${lockPath}.stale-${runId}-${randomUUID()}`;
       try {
         await moveStaleLock(lockPath, stalePath);
       } catch (moveError) {
