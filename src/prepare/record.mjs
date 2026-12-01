@@ -1,4 +1,4 @@
-import { writeFile as writeFileDefault } from "node:fs/promises";
+import { chmod as chmodDefault, writeFile as writeFileDefault } from "node:fs/promises";
 import path from "node:path";
 
 export default async function writeReleaseRecord({
@@ -10,6 +10,7 @@ export default async function writeReleaseRecord({
   archiveSha256,
   now = new Date(),
   writeFile = writeFileDefault,
+  chmodFile = chmodDefault,
 }) {
   const record = {
     metadata_version: "0.1.0",
@@ -40,10 +41,8 @@ export default async function writeReleaseRecord({
     },
     prepared_at: now.toISOString(),
   };
-  await writeFile(
-    path.join(outputDir, "release-input.json"),
-    `${JSON.stringify(record, null, 2)}\n`,
-    { mode: 0o600 },
-  );
+  const recordPath = path.join(outputDir, "release-input.json");
+  await writeFile(recordPath, `${JSON.stringify(record, null, 2)}\n`, { mode: 0o600 });
+  await chmodFile(recordPath, 0o600);
   return record;
 }

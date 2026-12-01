@@ -6,6 +6,7 @@ import memoryFilesystemFixture from "../test-fixtures/memory-fs.mjs";
 
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
+fs.chmod = jest.fn(async () => {});
 const spawnSync = jest.fn();
 const archive = Buffer.from("node archive bytes");
 const npmArchive = Buffer.from("npm archive bytes");
