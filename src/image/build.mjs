@@ -7,7 +7,7 @@ import runDocker from "./docker.mjs";
 import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
 import publishImage from "./publication.mjs";
-import publishLatestImage from "./publish/latest.mjs";
+import publishRecordedLatest from "./publish/recorded-latest.mjs";
 import verifyImageRuntime from "./runtime-check.mjs";
 import parseImageArguments from "./arguments.mjs";
 import resolveRepositoryUrl from "./repository-url.mjs";
@@ -17,12 +17,7 @@ export default async function main(argv = process.argv.slice(2)) {
 
   const target = JSON.parse(await readFile(path.join(root, "build-config/target.json"), "utf8"));
   if (args.has("publish-latest")) {
-    const imageRecord = JSON.parse(
-      await readFile(path.join(root, "artifacts/images", version, "image.json"), "utf8"),
-    );
-    if (imageRecord.published !== true || !imageRecord.digest)
-      throw new Error("image record does not contain a successful publication");
-    await publishLatestImage(`${target.image}:${version}`, target.image, imageRecord.digest);
+    await publishRecordedLatest({ root, version, repository: target.image });
     return;
   }
 
