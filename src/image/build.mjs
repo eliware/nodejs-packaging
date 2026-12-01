@@ -8,7 +8,7 @@ import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
 import publishImage from "./publication.mjs";
 import publishRecordedLatest from "./publish/recorded-latest.mjs";
-import verifyImageRuntime from "./runtime-check.mjs";
+import verifyImageRuntime from "./runtime/check.mjs";
 import parseImageArguments from "./arguments.mjs";
 import resolveRepositoryUrl from "./repository-url.mjs";
 export default async function main(argv = process.argv.slice(2)) {
