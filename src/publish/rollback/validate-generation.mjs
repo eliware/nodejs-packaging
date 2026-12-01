@@ -2,7 +2,7 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import validateGenerationId from "./generation-id.mjs";
 import validateManifestFiles from "./manifest-files.mjs";
-import listFiles from "../../generate/list-files.mjs";
+import validateManifestInventory from "./inventory.mjs";
 
 export default async function validateGeneration(
   repositoryRoot,
@@ -31,23 +31,7 @@ export default async function validateGeneration(
     !Array.isArray(record.files)
   )
     throw new Error("generation manifest is not publication ready");
-  const actualFiles = await (dependencies.listFiles || listFiles)(root);
-  const excluded = new Set([
-    "metadata/release-manifest.json",
-    "metadata/release-manifest.json.asc",
-    "metadata/repository-index.json",
-  ]);
-  const expectedFiles = actualFiles
-    .filter((file) => !excluded.has(file.path))
-    .sort((left, right) => left.path.localeCompare(right.path));
-  const declaredFiles = [...record.files].sort((left, right) =>
-    left.path.localeCompare(right.path),
-  );
-  if (
-    new Set(declaredFiles.map((file) => file.path)).size !== declaredFiles.length ||
-    JSON.stringify(declaredFiles) !== JSON.stringify(expectedFiles)
-  )
-    throw new Error("generation manifest does not list every generation file");
+  await validateManifestInventory(root, record.files, dependencies);
   await validateManifestFiles(
     root,
     [
