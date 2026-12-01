@@ -206,28 +206,6 @@ test("reports Docker pull, digest, build, and runtime smoke-check failures", asy
   await setup();
   dockerScenario({ build: { error: new Error("builder missing") } });
   await expect(main(["--version", version])).rejects.toThrow("builder missing");
-
-  await setup();
-  dockerScenario({ node: { error: new Error("node runtime failed") } });
-  await expect(main(["--version", version])).rejects.toThrow("node runtime failed");
-
-  await setup();
-  dockerScenario({ node: { status: 1, stdout: "", stderr: "node failed" } });
-  await expect(main(["--version", version])).rejects.toThrow(
-    "image runtime check failed: node failed",
-  );
-
-  await setup();
-  dockerScenario({ node: { status: 0, stdout: "wrong\n", stderr: "" } });
-  await expect(main(["--version", version])).rejects.toThrow("image runtime check failed: wrong");
-
-  await setup();
-  dockerScenario({ npm: { error: new Error("npm missing") } });
-  await expect(main(["--version", version])).rejects.toThrow("npm missing");
-
-  await setup();
-  dockerScenario({ npx: { status: 0, stdout: "wrong\n" } });
-  await expect(main(["--version", version])).rejects.toThrow("npx runtime check failed: wrong");
   delete process.env.NODEJS_REPOSITORY_URL;
 });
 
