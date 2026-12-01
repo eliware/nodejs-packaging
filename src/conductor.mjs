@@ -38,6 +38,16 @@ export default async function runConductor({
         throw new Error("DISCORD_WEBHOOK is not configured in the conductor environment");
       if (!repositoryUrl.startsWith("https://"))
         throw new Error("NODEJS_REPOSITORY_URL must use HTTPS");
+      if (!dryRun) {
+        const repositoryEndpoint = new URL(repositoryUrl);
+        if (
+          repositoryEndpoint.origin !== "https://nodejs.eliware.org" ||
+          repositoryEndpoint.pathname !== "/" ||
+          repositoryEndpoint.search ||
+          repositoryEndpoint.hash
+        )
+          throw new Error("wet runs require the production Node.js service URL");
+      }
       const { release, npmRelease, currentBaseDigest, plan, nodeVersion } =
         await prepareReleasePlan({
           repositoryUrl,

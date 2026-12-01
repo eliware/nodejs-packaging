@@ -131,7 +131,7 @@ test("uses defaults for a dry run that would build a release", async () => {
 
 test("reports no updates during a wet run", async () => {
   const runtime = reset();
-  await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://repo.example.test" });
+  await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://nodejs.eliware.org" });
   expect(hasDiscordWebhook).toHaveBeenCalled();
   expect(notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -148,6 +148,28 @@ test("reports no updates during a wet run", async () => {
     NODEJS_REPOSITORY_ROOT: path.resolve("/eliware/nodejs-repository"),
   });
   expect(runtime.releaseLock).toHaveBeenCalled();
+});
+
+test("rejects wet runs that use a non-production repository endpoint", async () => {
+  const runtime = reset();
+  const error = jest.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://repo.example.test" });
+    expect(runtime.runNode).not.toHaveBeenCalled();
+    expect(notifyConductor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Node.js conductor preflight failed",
+        fields: expect.arrayContaining([
+          {
+            name: "Error",
+            value: "wet runs require the production Node.js service URL",
+          },
+        ]),
+      }),
+    );
+  } finally {
+    error.mockRestore();
+  }
 });
 
 test("keeps concurrent conductor invocations isolated", async () => {
@@ -198,7 +220,7 @@ test("runs the release workflow when updates exist", async () => {
   const log = jest.spyOn(console, "error").mockImplementation(() => {});
   runRelease.mockImplementation(async ({ setStage }) => setStage("complete"));
   try {
-    await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://repo.example.test" });
+    await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://nodejs.eliware.org" });
     expect(runRelease).toHaveBeenCalledWith(
       expect.objectContaining({
         plan: releasePlan.plan,
