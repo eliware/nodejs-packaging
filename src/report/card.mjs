@@ -1,8 +1,9 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import renderReleaseCardHtml from "./html.mjs";
 import renderCard from "./render-card.mjs";
+import renderReleaseCard from "./card/render.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -31,7 +32,5 @@ export default async function createReportCard({
   });
   const htmlPath = path.join(directory, "release-card.html");
   const imagePath = path.join(directory, "release-card.png");
-  await writeFile(htmlPath, html);
-  const imageSha256 = await renderImage(htmlPath, imagePath);
-  return { htmlPath, imagePath, imageSha256 };
+  return renderReleaseCard({ html, htmlPath, imagePath, renderImage });
 }
