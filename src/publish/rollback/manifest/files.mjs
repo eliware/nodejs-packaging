@@ -2,6 +2,7 @@ import { lstat } from "node:fs/promises";
 import hashFile from "../../files/hash.mjs";
 import validateManifestEntry from "./entry.mjs";
 import inspectManifestTarget from "./target-validation.mjs";
+import validateManifestFileIntegrity from "./integrity.mjs";
 
 export default async function validateManifestFiles(root, files, dependencies = {}) {
   const hash = dependencies.hashFile || hashFile;
@@ -9,10 +10,6 @@ export default async function validateManifestFiles(root, files, dependencies = 
   for (const entry of files) {
     const { relative, file } = validateManifestEntry(root, entry);
     const info = await inspectManifestTarget(root, relative, file, getLstat);
-    if (
-      (await hash(file)) !== entry.sha256 ||
-      (entry.size !== undefined && info.size !== entry.size)
-    )
-      throw new Error(`generation file integrity check failed: ${relative}`);
+    await validateManifestFileIntegrity(entry, file, info, hash);
   }
 }
