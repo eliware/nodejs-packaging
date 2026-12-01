@@ -7,6 +7,7 @@ import runRelease from "./conductor/release/run.mjs";
 import conductorRuntime from "./conductor/runtime.mjs";
 import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
 import runConductorBoundary from "./conductor/failure-handling.mjs";
+import validateConductorRepositoryUrl from "./conductor/runtime/repository-url.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
@@ -36,18 +37,7 @@ export default async function runConductor({
       lockHeld = await acquireLock(lockPath);
       if (!dryRun && !hasDiscordWebhook())
         throw new Error("DISCORD_WEBHOOK is not configured in the conductor environment");
-      if (!repositoryUrl.startsWith("https://"))
-        throw new Error("NODEJS_REPOSITORY_URL must use HTTPS");
-      if (!dryRun) {
-        const repositoryEndpoint = new URL(repositoryUrl);
-        if (
-          repositoryEndpoint.origin !== "https://nodejs.eliware.org" ||
-          repositoryEndpoint.pathname !== "/" ||
-          repositoryEndpoint.search ||
-          repositoryEndpoint.hash
-        )
-          throw new Error("wet runs require the production Node.js service URL");
-      }
+      validateConductorRepositoryUrl(repositoryUrl, dryRun);
       const { release, npmRelease, currentBaseDigest, plan, nodeVersion } =
         await prepareReleasePlan({
           repositoryUrl,
