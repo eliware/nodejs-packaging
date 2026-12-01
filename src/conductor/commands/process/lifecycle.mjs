@@ -1,14 +1,10 @@
-import { spawn } from "node:child_process";
 import collectProcessOutput from "../output.mjs";
 import createProcessFailure from "../failure.mjs";
+import spawnCommandProcess from "./spawn.mjs";
 
 export default function runProcessLifecycle(command, args, options) {
   return new Promise((resolve, reject) => {
-    const child = (options.spawnProcess || spawn)(command, args, {
-      cwd: options.cwd,
-      env: options.env,
-      stdio: options.stdio,
-    });
+    const child = spawnCommandProcess(command, args, options);
     const output = collectProcessOutput(child, options.onStdout, options.onStderr);
     let processError;
     let errorHandling;
