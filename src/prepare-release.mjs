@@ -10,6 +10,7 @@ import resolveSourceDirectory from "./prepare/source-path.mjs";
 import writeReleaseRecord from "./prepare/record.mjs";
 import prepareReleaseDirectories from "./prepare/directories.mjs";
 import loadPrepareArguments from "./prepare/arguments.mjs";
+import writePrepareReleaseOutput from "./prepare-release/output.mjs";
 export default async function main(argv = process.argv.slice(2), dependencies = {}) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const keyConfig = await loadReleaseKeyConfig(root);
@@ -59,5 +60,5 @@ export default async function main(argv = process.argv.slice(2), dependencies = 
     fingerprint,
     archiveSha256,
   });
-  process.stdout.write(`${JSON.stringify(record, null, 2)}\n`);
+  writePrepareReleaseOutput(record);
 }
