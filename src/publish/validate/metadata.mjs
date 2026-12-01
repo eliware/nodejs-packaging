@@ -3,6 +3,7 @@ import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import validateImageRecord from "./image.mjs";
+import loadImageValidator from "./image-validator.mjs";
 
 const names = [
   "catalog",
@@ -20,10 +21,7 @@ export default async function validatePublishedMetadata(
   } = {},
 ) {
   addFormats(ajv);
-  const imageSchema = JSON.parse(
-    await readFileImpl(path.join(schemaRoot, "image-record.schema.json"), "utf8"),
-  );
-  if (imageSchema.$id && !ajv.getSchema(imageSchema.$id)) ajv.addSchema(imageSchema);
+  const imageValidator = await loadImageValidator({ schemaRoot, ajv, readFileImpl });
   const failures = [];
   for (const name of names) {
     const schema = JSON.parse(
@@ -41,7 +39,7 @@ export default async function validatePublishedMetadata(
     if (!validator(value)) failures.push(`${file}: ${ajv.errorsText(validator.errors)}`);
   }
   const catalog = JSON.parse(await readFileImpl(path.join(root, "metadata/catalog.json"), "utf8"));
-  const imageFailure = await validateImageRecord({ catalog, schemaRoot, ajv, readFileImpl });
+  const imageFailure = await validateImageRecord({ catalog, validator: imageValidator, ajv });
   if (imageFailure) failures.push(imageFailure);
   if (failures.length)
     throw new Error(`published metadata schema validation failed: ${failures.join("; ")}`);
