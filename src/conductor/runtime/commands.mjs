@@ -1,29 +1,8 @@
 import path from "node:path";
+import createConductorCommandOptions from "./commands/options.mjs";
 
 export default function conductorCommands({ root, commands, runId }) {
-  let sequence = 0;
-  const logOptions = (name) =>
-    runId
-      ? {
-          logPath: path.join(
-            root,
-            "artifacts/logs",
-            runId,
-            `${String(++sequence).padStart(3, "0")}-${name}.log`,
-          ),
-          logName: name,
-        }
-      : {};
-  const runEnvironment = (extra = {}) => ({
-    ...process.env,
-    ...extra,
-    ...(runId
-      ? {
-          NODEJS_CONDUCTOR_LOG_DIR: path.join(root, "artifacts/logs", runId),
-          NODEJS_CONDUCTOR_RUN_ID: runId,
-        }
-      : {}),
-  });
+  const { logOptions, runEnvironment } = createConductorCommandOptions(root, runId);
   const { runCommand, runCommandCapture } = commands;
 
   async function runNode(script, args = [], extraEnv = {}) {

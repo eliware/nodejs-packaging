@@ -1,10 +1,9 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import renderReleaseCardHtml from "./html.mjs";
 import renderCard from "./render-card.mjs";
 import renderReleaseCard from "./card/render.mjs";
-import loadReportCardLogo from "./card/logo.mjs";
+import createReportCardHtml from "./card/html.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -20,9 +19,7 @@ export default async function createReportCard({
 }) {
   const directory = path.join(repositoryRoot, "metadata/runs", runId);
   await mkdir(directory, { recursive: true });
-  const logoData = await loadReportCardLogo(root);
-  const html = renderReleaseCardHtml({
-    logoData,
+  const html = await createReportCardHtml(root, {
     status,
     statusColor,
     details,

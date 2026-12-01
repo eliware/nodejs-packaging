@@ -108,14 +108,8 @@ test("rejects stale discovery data that would select an older Node.js release", 
   );
 });
 
-test("rejects npm versions older than version 12", () => {
-  expect(() => plan({ latestNpmVersion: "11.9.0" })).toThrow(
-    "npm versions must use the 12.0.0 or later format",
-  );
-});
-
-test("rejects a missing latest npm version", () => {
-  expect(() => plan({ latestNpmVersion: undefined })).toThrow(
+test.each(["11.9.0", undefined])("rejects unsupported latest npm version %s", (version) => {
+  expect(() => plan({ latestNpmVersion: version })).toThrow(
     "npm versions must use the 12.0.0 or later format",
   );
 });
