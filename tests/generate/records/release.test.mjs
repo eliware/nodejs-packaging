@@ -29,3 +29,22 @@ test("writes the stable Node.js release record", async () => {
     else process.env.NODEJS_CONDUCTOR_RUN_ID = oldRunId;
   }
 });
+
+test("omits log metadata when no run identifier exists", async () => {
+  const oldRunId = process.env.NODEJS_CONDUCTOR_RUN_ID;
+  delete process.env.NODEJS_CONDUCTOR_RUN_ID;
+  try {
+    const release = await writeReleaseRecord({
+      candidate: "/virtual/candidate-without-run",
+      generationId: "generation-2",
+      version: "26.13.1",
+      sourceInput: { source: { sha256: "a" }, npm: { version: "12.2.3" } },
+      rpmRecordUpdated: { path: "node.rpm" },
+      generated: "2026-11-20T00:00:00.000Z",
+    });
+    expect(release).not.toHaveProperty("logs_path");
+  } finally {
+    if (oldRunId === undefined) delete process.env.NODEJS_CONDUCTOR_RUN_ID;
+    else process.env.NODEJS_CONDUCTOR_RUN_ID = oldRunId;
+  }
+});

@@ -64,8 +64,6 @@ test("writes release, validation, and provenance records", async () => {
   );
   expect(release).toEqual(
     expect.objectContaining({
-      logs_path: "metadata/logs/run-7/",
-      channel: "stable",
       node_version: "26.13.1",
       generation_id: "node-v26.13.1-el10-x86_64-20261119120000",
       package: rpmRecordUpdated,
