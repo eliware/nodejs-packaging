@@ -21,12 +21,4 @@ export default async function writeCatalogMetadata({
     path.join(candidate, "metadata/catalog.json"),
     `${JSON.stringify(catalog, null, 2)}\n`,
   );
-  await writeFile(
-    path.join(candidate, "generation.json"),
-    `${JSON.stringify(
-      { metadata_version: "0.1.0", schema: 1, generation: generationId, generated },
-      null,
-      2,
-    )}\n`,
-  );
 }

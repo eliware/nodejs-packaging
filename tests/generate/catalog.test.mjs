@@ -7,7 +7,7 @@ const fs = createMemoryFs();
 jest.unstable_mockModule("node:fs/promises", () => fs);
 const { default: writeCatalogMetadata } = await import("../../src/generate/catalog.mjs");
 
-test("writes catalog and generation metadata", async () => {
+test("writes catalog metadata", async () => {
   const root = "/virtual/catalog";
   const candidate = path.join(root, "candidate");
   const generated = "2026-11-19T12:00:00.000Z";
@@ -31,13 +31,6 @@ test("writes catalog and generation metadata", async () => {
       node_major: 26,
     }),
   );
-  const generation = JSON.parse(await fs.readFile(path.join(candidate, "generation.json")));
-  expect(generation).toEqual({
-    metadata_version: "0.1.0",
-    schema: 1,
-    generation: generationId,
-    generated,
-  });
 });
 
 test("marks the stable catalog unavailable when no release record exists", async () => {

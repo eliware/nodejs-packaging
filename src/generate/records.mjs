@@ -1,4 +1,5 @@
 import writeCatalogMetadata from "./catalog.mjs";
+import writeGenerationMarker from "./generation.mjs";
 import writeValidationRecord from "./records/validation.mjs";
 import writeReleaseRecord from "./records/release.mjs";
 import writeProvenanceRecord from "./records/provenance.mjs";
@@ -18,4 +19,5 @@ export default async function writeReleaseRecords(input) {
   const releaseRecord = await writeReleaseRecord(recordInput);
   await writeProvenanceRecord(recordInput);
   await writeCatalogMetadata({ candidate, root, generationId, generated, releaseRecord });
+  await writeGenerationMarker(candidate, generationId, generated);
 }
