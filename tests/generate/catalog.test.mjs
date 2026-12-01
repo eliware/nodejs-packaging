@@ -39,3 +39,22 @@ test("writes catalog and generation metadata", async () => {
     generated,
   });
 });
+
+test("marks the stable catalog unavailable when no release record exists", async () => {
+  const root = "/virtual/catalog-without-release";
+  const candidate = path.join(root, "candidate");
+  await fs.mkdir(path.join(root, "templates"), { recursive: true });
+  await fs.writeFile(
+    path.join(root, "templates/catalog.seed.json"),
+    JSON.stringify({ stable: { available: false, latest: null, items: [] } }),
+  );
+  await writeCatalogMetadata({
+    candidate,
+    root,
+    generationId: "generation-without-release",
+    generated: "2026-12-01T12:00:00.000Z",
+    releaseRecord: null,
+  });
+  const catalog = JSON.parse(await fs.readFile(path.join(candidate, "metadata/catalog.json")));
+  expect(catalog.stable).toEqual({ available: false, latest: null, items: [] });
+});

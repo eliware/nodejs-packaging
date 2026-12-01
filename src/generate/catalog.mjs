@@ -13,7 +13,9 @@ export default async function writeCatalogMetadata({
   );
   catalog.generated = generated;
   catalog.active_generation = generationId;
-  catalog.stable = { available: true, latest: releaseRecord, items: [releaseRecord] };
+  catalog.stable = releaseRecord
+    ? { available: true, latest: releaseRecord, items: [releaseRecord] }
+    : { available: false, latest: null, items: [] };
   await mkdir(path.join(candidate, "metadata"), { recursive: true });
   await writeFile(
     path.join(candidate, "metadata/catalog.json"),
