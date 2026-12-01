@@ -1,4 +1,4 @@
-import validateManifestFiles from "./manifest-files.mjs";
+import validateManifestFiles from "./manifest/files.mjs";
 import validateManifestInventory from "./inventory.mjs";
 
 export default async function validateGenerationIntegrity(root, manifest, dependencies = {}) {

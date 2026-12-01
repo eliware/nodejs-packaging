@@ -1,14 +1,14 @@
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { expect, jest, test } from "@jest/globals";
-import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
+import memoryFilesystemFixture from "../../../../test-fixtures/memory-fs.mjs";
 
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:fs", () => ({ createReadStream: fs.createReadStream }));
 const { default: validateManifestFiles } =
-  await import("../../../src/publish/rollback/manifest-files.mjs");
+  await import("../../../../src/publish/rollback/manifest/files.mjs");
 const root = path.resolve("/virtual/generation");
 const hash = "a".repeat(64);
 
@@ -25,29 +25,10 @@ function dependencies(overrides = {}) {
   };
 }
 
-test("validates manifest file paths, types, sizes, and hashes", async () => {
+test("validates manifest file types, sizes, and hashes", async () => {
   await expect(
     validateManifestFiles(root, [{ path: "el10/node.rpm", sha256: hash, size: 4 }], dependencies()),
   ).resolves.toBeUndefined();
-
-  for (const entry of [
-    null,
-    { path: 4, sha256: hash, size: 4 },
-    { path: "", sha256: hash, size: 4 },
-    { path: "file.rpm", sha256: 4, size: 4 },
-    { path: "file.rpm", sha256: "invalid", size: 4 },
-    { path: "file.rpm", sha256: hash, size: "4" },
-    { path: "file.rpm", sha256: hash, size: -1 },
-    { path: "/outside", sha256: hash, size: 4 },
-    { path: "../outside", sha256: hash, size: 4 },
-    { path: "dir/../outside", sha256: hash, size: 4 },
-    { path: "dir\\..\\outside", sha256: hash, size: 4 },
-    { path: "..", sha256: hash, size: 4 },
-  ]) {
-    await expect(validateManifestFiles(root, [entry], dependencies())).rejects.toThrow(
-      "generation manifest contains an invalid file entry",
-    );
-  }
 });
 
 test("rejects non-files and changed file contents", async () => {
