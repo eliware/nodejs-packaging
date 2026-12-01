@@ -1,4 +1,4 @@
-import redactCommandOutput from "./redact.mjs";
+import redactCommandOutput from "../redact.mjs";
 
 export default function redactCapturedResult(result, env) {
   return {

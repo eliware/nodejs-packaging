@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import redactCapturedResult from "../../../src/conductor/commands/captured-result.mjs";
+import redactCapturedResult from "../../../../src/conductor/commands/capture/redact-result.mjs";
 
 test("redacts captured output and preserves process result fields", () => {
   const webhook = "https://discordapp.com/api/webhooks/123/secretvalue";
