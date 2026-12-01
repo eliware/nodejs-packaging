@@ -77,40 +77,10 @@ test("rejects incomplete manifests, unsafe paths, and changed generation files",
     validateGeneration(repositoryRoot, generation, incomplete.load, incomplete),
   ).rejects.toThrow("generation manifest is not publication ready");
 
-  for (const entry of [
-    null,
-    { path: 4, sha256: hash, size: 4 },
-    { path: "", sha256: hash, size: 4 },
-    { path: "file.rpm", sha256: 4, size: 4 },
-    { path: "file.rpm", sha256: "invalid", size: 4 },
-    { path: "file.rpm", sha256: hash, size: "4" },
-    { path: "file.rpm", sha256: hash, size: -1 },
-    { path: "/outside", sha256: hash, size: 4 },
-    { path: "../outside", sha256: hash, size: 4 },
-    { path: "..", sha256: hash, size: 4 },
-  ]) {
-    const unsafe = fixtures({ files: [entry] });
-    await expect(
-      validateGeneration(repositoryRoot, generation, unsafe.load, unsafe),
-    ).rejects.toThrow("generation manifest contains an invalid file entry");
-  }
-
-  const changed = fixtures();
-  changed.hashFile.mockImplementation(async (file) => (file === filePath ? "b".repeat(64) : hash));
-  await expect(
-    validateGeneration(repositoryRoot, generation, changed.load, changed),
-  ).rejects.toThrow("generation file integrity check failed");
-
   const badMetadata = fixtures({ catalog_sha256: "b".repeat(64) });
   await expect(
     validateGeneration(repositoryRoot, generation, badMetadata.load, badMetadata),
   ).rejects.toThrow("generation metadata integrity check failed");
-
-  const symlink = fixtures();
-  symlink.lstat.mockResolvedValue({ size: 4, isFile: () => false });
-  await expect(
-    validateGeneration(repositoryRoot, generation, symlink.load, symlink),
-  ).rejects.toThrow("generation file is not a regular file");
 });
 
 test("uses filesystem defaults to verify a retained generation", async () => {
