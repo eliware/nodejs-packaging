@@ -7,46 +7,46 @@ jest.unstable_mockModule("../../../src/publish/rollback/run.mjs", () => ({
 }));
 const { default: rollbackRepository } = await import("../../../src/publish/rollback/cli.mjs");
 
-test("reports successful restores for configured and default inputs", async () => {
+test.each([
+  { label: "configured", repositoryRoot: path.resolve("/repo"), useDefaultInputs: false },
+  { label: "default", repositoryRoot: path.resolve("/default-repo"), useDefaultInputs: true },
+])("reports successful restore for $label inputs", async ({ repositoryRoot, useDefaultInputs }) => {
   const output = { log: jest.fn(), error: jest.fn() };
   const keyFingerprint = "A".repeat(40);
   const generation = "node-v26.13.1-el10-x86_64-20261119161944";
   const gpgHome = path.resolve("/var/lib/eliware/nodejs-signing/gnupg");
-  const repositoryRoot = path.resolve("/repo");
-  await rollbackRepository(
-    ["--generation", generation],
-    { NODEJS_REPOSITORY_ROOT: repositoryRoot, NODEJS_SIGNING_KEY: keyFingerprint },
-    output,
-  );
-  expect(rollbackGeneration).toHaveBeenCalledWith(repositoryRoot, generation, {
+  let defaultLog;
+  if (!useDefaultInputs) {
+    await rollbackRepository(
+      ["--generation", generation],
+      { NODEJS_REPOSITORY_ROOT: repositoryRoot, NODEJS_SIGNING_KEY: keyFingerprint },
+      output,
+    );
+  } else {
+    const argv = process.argv;
+    const previousRoot = process.env.NODEJS_REPOSITORY_ROOT;
+    const previousKey = process.env.NODEJS_SIGNING_KEY;
+    defaultLog = jest.spyOn(console, "log").mockImplementation(() => {});
+    process.argv = [process.execPath, "rollback-repository.mjs", "--generation", generation];
+    process.env.NODEJS_REPOSITORY_ROOT = repositoryRoot;
+    process.env.NODEJS_SIGNING_KEY = keyFingerprint;
+    try {
+      await rollbackRepository();
+      expect(defaultLog).toHaveBeenCalledWith(`Restored ${generation}`);
+    } finally {
+      process.argv = argv;
+      if (previousRoot === undefined) delete process.env.NODEJS_REPOSITORY_ROOT;
+      else process.env.NODEJS_REPOSITORY_ROOT = previousRoot;
+      if (previousKey === undefined) delete process.env.NODEJS_SIGNING_KEY;
+      else process.env.NODEJS_SIGNING_KEY = previousKey;
+      defaultLog.mockRestore();
+    }
+  }
+  expect(rollbackGeneration).toHaveBeenLastCalledWith(repositoryRoot, generation, {
     keyFingerprint,
     gpgHome,
   });
-  expect(output.log).toHaveBeenCalledWith(`Restored ${generation}`);
-
-  const argv = process.argv;
-  const previousRoot = process.env.NODEJS_REPOSITORY_ROOT;
-  const previousKey = process.env.NODEJS_SIGNING_KEY;
-  const log = jest.spyOn(console, "log").mockImplementation(() => {});
-  process.argv = [process.execPath, "rollback-repository.mjs", "--generation", generation];
-  const defaultRoot = path.resolve("/default-repo");
-  process.env.NODEJS_REPOSITORY_ROOT = defaultRoot;
-  process.env.NODEJS_SIGNING_KEY = keyFingerprint;
-  try {
-    await rollbackRepository();
-    expect(rollbackGeneration).toHaveBeenLastCalledWith(defaultRoot, generation, {
-      keyFingerprint,
-      gpgHome,
-    });
-    expect(log).toHaveBeenCalledWith(`Restored ${generation}`);
-  } finally {
-    process.argv = argv;
-    if (previousRoot === undefined) delete process.env.NODEJS_REPOSITORY_ROOT;
-    else process.env.NODEJS_REPOSITORY_ROOT = previousRoot;
-    if (previousKey === undefined) delete process.env.NODEJS_SIGNING_KEY;
-    else process.env.NODEJS_SIGNING_KEY = previousKey;
-    log.mockRestore();
-  }
+  if (!useDefaultInputs) expect(output.log).toHaveBeenCalledWith(`Restored ${generation}`);
 });
 
 test("reports rollback failures through the CLI output", async () => {
