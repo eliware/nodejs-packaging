@@ -1,11 +1,10 @@
-import { cp, mkdir, mkdtemp, rename, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import pathExists from "./existence.mjs";
 import generateFilesModule from "./files.mjs";
-import listFiles from "./list-files.mjs";
-import writeRepositoryIndex from "./write-index.mjs";
 import writeReleaseRecords from "./records.mjs";
 import createRepositoryMetadata from "./repository-metadata.mjs";
+import finalizeCandidate from "./candidate/finalize.mjs";
 
 const { hashFile } = generateFilesModule();
 export default async function generateCandidate({
@@ -53,23 +52,14 @@ export default async function generateCandidate({
       sourceInput,
       now,
     });
-    await writeFile(path.join(rpmDirectory, "SHA256SUMS"), `${rpmSha256}  ${rpmRecord.path}\n`);
-    const manifest = {
-      metadata_version: "0.1.0",
-      schema: 1,
-      generation_id: generationId,
-      generated: now.toISOString(),
-      signed: false,
-      publication_ready: false,
-      catalog_sha256: await hashFile(path.join(candidate, "metadata/catalog.json")),
-      repository_metadata_sha256: await hashFile(path.join(rpmDirectory, "repodata/repomd.xml")),
-      files: await listFiles(candidate),
-    };
-    await writeFile(
-      path.join(candidate, "metadata/release-manifest.json"),
-      `${JSON.stringify(manifest, null, 2)}\n`,
-    );
-    await writeRepositoryIndex({ directory: candidate, generated: now.toISOString() });
+    await finalizeCandidate({
+      candidate,
+      rpmDirectory,
+      rpmSha256,
+      rpmRecord,
+      generationId,
+      generated: now,
+    });
     await rename(candidate, outputRoot);
     return { output: outputRoot, generation_id: generationId, rpm: rpmRecordUpdated };
   } finally {
