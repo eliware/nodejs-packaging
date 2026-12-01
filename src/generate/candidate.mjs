@@ -1,12 +1,13 @@
 import { cp, mkdir, mkdtemp, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import pathExists from "./existence.mjs";
 import generateFilesModule from "./files.mjs";
 import listFiles from "./list-files.mjs";
 import writeRepositoryIndex from "./write-index.mjs";
 import writeReleaseRecords from "./records.mjs";
 import createRepositoryMetadata from "./repository-metadata.mjs";
 
-const { exists, hashFile } = generateFilesModule();
+const { hashFile } = generateFilesModule();
 export default async function generateCandidate({
   root,
   version,
@@ -17,7 +18,8 @@ export default async function generateCandidate({
   sourceInput,
   now,
 }) {
-  if (await exists(outputRoot)) throw new Error(`candidate output already exists: ${outputRoot}`);
+  if (await pathExists(outputRoot))
+    throw new Error(`candidate output already exists: ${outputRoot}`);
   await mkdir(path.dirname(outputRoot), { recursive: true });
   const stage = await mkdtemp(path.join(path.dirname(outputRoot), ".nodejs26-repository-"));
   const candidate = path.join(stage, "generation");
