@@ -9,6 +9,7 @@ import buildImage from "./build-image.mjs";
 import publishImage from "./publication.mjs";
 import publishRecordedLatest from "./publish/recorded-latest.mjs";
 import verifyImageRuntime from "./runtime/check.mjs";
+import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
 import resolveRepositoryUrl from "./repository-url.mjs";
 export default async function main(argv = process.argv.slice(2)) {
@@ -34,8 +35,7 @@ export default async function main(argv = process.argv.slice(2)) {
   const baseImage = "quay.io/centos/centos:stream10";
   const baseDigest = await getBaseImageDigest({
     baseImage,
-    runCommand: async (_command, args) => runDocker(args, { stdio: "inherit" }),
-    runCommandCapture: async (_command, args) => runDocker(args, { encoding: "utf8" }),
+    ...createBaseImageCommands(runDocker),
   });
   const expectedBaseDigest = args.get("base-digest");
   if (expectedBaseDigest && baseDigest !== expectedBaseDigest)

@@ -3,8 +3,7 @@ import { expect, jest, test } from "@jest/globals";
 const writePackageEvidence = jest.fn(async () => "/stage/metadata/provenance/package.json");
 const writeImageValidation = jest.fn(async () => {});
 const writeImageProvenance = jest.fn(async () => "/stage/metadata/provenance/image.json");
-const sign = jest.fn(async () => {});
-const rm = jest.fn(async () => {});
+const replaceEvidenceSignature = jest.fn(async () => {});
 jest.unstable_mockModule("../../../src/publish/image/evidence/package.mjs", () => ({
   default: writePackageEvidence,
 }));
@@ -14,8 +13,9 @@ jest.unstable_mockModule("../../../src/publish/image/evidence/validation.mjs", (
 jest.unstable_mockModule("../../../src/publish/image/evidence/provenance.mjs", () => ({
   default: writeImageProvenance,
 }));
-jest.unstable_mockModule("../../../src/publish/sign.mjs", () => ({ default: sign }));
-jest.unstable_mockModule("node:fs/promises", () => ({ rm }));
+jest.unstable_mockModule("../../../src/publish/image/evidence/replace-signature.mjs", () => ({
+  default: replaceEvidenceSignature,
+}));
 const { default: writeImageEvidence } = await import("../../../src/publish/image/evidence.mjs");
 
 test("coordinates evidence writers and signs both provenance records", async () => {
@@ -35,7 +35,12 @@ test("coordinates evidence writers and signs both provenance records", async () 
     generationId: input.generationId,
     files: input.files,
   });
-  expect(rm).toHaveBeenCalledWith("/stage/metadata/provenance/package.json.asc", { force: true });
+  expect(replaceEvidenceSignature).toHaveBeenNthCalledWith(
+    1,
+    "/stage/metadata/provenance/package.json",
+    input.keyFingerprint,
+    input.gpgHome,
+  );
   expect(writeImageValidation).toHaveBeenCalledWith({
     stage: input.stage,
     image: input.image,
@@ -45,13 +50,7 @@ test("coordinates evidence writers and signs both provenance records", async () 
   expect(writeImageProvenance).toHaveBeenCalledWith(
     expect.objectContaining({ image: input.image, imageRecord: input.imageRecord }),
   );
-  expect(sign).toHaveBeenNthCalledWith(
-    1,
-    "/stage/metadata/provenance/package.json",
-    input.keyFingerprint,
-    input.gpgHome,
-  );
-  expect(sign).toHaveBeenNthCalledWith(
+  expect(replaceEvidenceSignature).toHaveBeenNthCalledWith(
     2,
     "/stage/metadata/provenance/image.json",
     input.keyFingerprint,

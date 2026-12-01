@@ -1,11 +1,7 @@
-import path from "node:path";
-
 export default function createImageRecordData({
   target,
   pushImage,
   version,
-  root,
-  args,
   sourceInput,
   publishedRelease,
   baseImage,
@@ -28,8 +24,5 @@ export default function createImageRecordData({
     validation: "passed",
     built_at: new Date().toISOString(),
   };
-  const resultDir = path.resolve(
-    args.get("output") || path.join(root, "artifacts/images", version),
-  );
-  return { record, resultDir };
+  return record;
 }

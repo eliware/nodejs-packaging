@@ -1,5 +1,4 @@
-import { rm } from "node:fs/promises";
-import sign from "../sign.mjs";
+import replaceEvidenceSignature from "./evidence/replace-signature.mjs";
 import writePackageEvidence from "./evidence/package.mjs";
 import writeImageValidation from "./evidence/validation.mjs";
 import writeImageProvenance from "./evidence/provenance.mjs";
@@ -15,8 +14,7 @@ export default async function writeImageEvidence({
   files,
 }) {
   const packageProvenancePath = await writePackageEvidence({ stage, generationId, files });
-  await rm(`${packageProvenancePath}.asc`, { force: true });
-  await sign(packageProvenancePath, keyFingerprint, gpgHome);
+  await replaceEvidenceSignature(packageProvenancePath, keyFingerprint, gpgHome);
   await writeImageValidation({ stage, image, generated, files });
   const imageProvenancePath = await writeImageProvenance({
     stage,
@@ -26,5 +24,5 @@ export default async function writeImageEvidence({
     generated,
     files,
   });
-  await sign(imageProvenancePath, keyFingerprint, gpgHome);
+  await replaceEvidenceSignature(imageProvenancePath, keyFingerprint, gpgHome);
 }
