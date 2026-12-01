@@ -34,7 +34,10 @@ test("coordinates catalog and evidence writers for an image release", async () =
   expect(writeImageCatalog).toHaveBeenCalledWith(
     expect.objectContaining({
       stage: input.stage,
-      image: input.image,
+      record: expect.objectContaining({
+        source_release: input.image.source_release,
+        local_image_id: input.image.local_image_id,
+      }),
       generationId: input.generationId,
     }),
   );

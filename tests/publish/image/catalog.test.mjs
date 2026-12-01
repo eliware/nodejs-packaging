@@ -33,8 +33,11 @@ test("updates the stable catalog and release record with image metadata", async 
   const imageRecord = { repository: "ghcr.io/example/node", digest: `sha256:${"a".repeat(64)}` };
   const result = await writeImageCatalog({
     stage,
-    image,
-    imageRecord,
+    record: {
+      image: imageRecord,
+      source_release: image.source_release,
+      local_image_id: image.local_image_id,
+    },
     generationId: "generation-1",
     generated: "2026-11-19T12:00:00.000Z",
     files,
@@ -70,8 +73,11 @@ test("creates image history when the catalog has no image list", async () => {
   );
   await writeImageCatalog({
     stage,
-    image: { source_release: "26.13.1", local_image_id: "sha256:local" },
-    imageRecord: { digest: "sha256:image" },
+    record: {
+      image: { digest: "sha256:image" },
+      source_release: "26.13.1",
+      local_image_id: "sha256:local",
+    },
     generationId: "generation-2",
     generated: "2026-11-19T12:00:00.000Z",
     files: {

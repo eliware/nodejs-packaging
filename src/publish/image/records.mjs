@@ -15,8 +15,11 @@ export default async function writeImageRecords({
   const imageRecord = createImageRecord(image);
   const catalogPath = await writeImageCatalog({
     stage,
-    image,
-    imageRecord,
+    record: {
+      image: imageRecord,
+      source_release: image.source_release,
+      local_image_id: image.local_image_id,
+    },
     generationId,
     generated,
     files,
