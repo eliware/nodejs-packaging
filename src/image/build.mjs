@@ -7,7 +7,7 @@ import runDocker from "./docker.mjs";
 import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
 import publishImage from "./publication.mjs";
-import publishRecordedLatest from "./publish/recorded-latest.mjs";
+import publishLatestImageCommand from "./publish/command.mjs";
 import verifyImageRuntime from "./runtime/check.mjs";
 import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
@@ -18,7 +18,7 @@ export default async function main(argv = process.argv.slice(2)) {
 
   const target = JSON.parse(await readFile(path.join(root, "build-config/target.json"), "utf8"));
   if (args.has("publish-latest")) {
-    await publishRecordedLatest({ root, version, repository: target.image });
+    await publishLatestImageCommand({ root, version, repository: target.image });
     return;
   }
 

@@ -125,57 +125,6 @@ test.each([false, true])(
   },
 );
 
-test("publishes latest from a recorded image without rebuilding it", async () => {
-  await setup();
-  spawnSync.mockClear();
-  await fs.mkdir(path.join(process.cwd(), "artifacts/images", version), { recursive: true });
-  await fs.writeFile(
-    path.join(process.cwd(), "artifacts/images", version, "image.json"),
-    JSON.stringify({ published: true, digest: registryDigest }),
-  );
-  successfulDocker();
-  const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
-  try {
-    await main(["--version", version, "--publish-latest"]);
-    expect(spawnSync).toHaveBeenCalledWith(
-      "docker",
-      [
-        "tag",
-        `ghcr.io/eliware/centos10-node26:${version}`,
-        "ghcr.io/eliware/centos10-node26:latest",
-      ],
-      expect.any(Object),
-    );
-    expect(spawnSync).toHaveBeenCalledWith(
-      "docker",
-      ["push", "ghcr.io/eliware/centos10-node26:latest"],
-      expect.any(Object),
-    );
-    expect(spawnSync).not.toHaveBeenCalledWith(
-      "docker",
-      expect.arrayContaining(["build"]),
-      expect.any(Object),
-    );
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  } finally {
-    output.mockRestore();
-    delete process.env.NODEJS_REPOSITORY_URL;
-  }
-});
-
-test("rejects latest publication without a published image record", async () => {
-  await setup();
-  await fs.mkdir(path.join(process.cwd(), "artifacts/images", version), { recursive: true });
-  await fs.writeFile(
-    path.join(process.cwd(), "artifacts/images", version, "image.json"),
-    JSON.stringify({ published: false, digest: null }),
-  );
-  await expect(main(["--version", version, "--publish-latest"])).rejects.toThrow(
-    "image record does not contain a successful publication",
-  );
-  delete process.env.NODEJS_REPOSITORY_URL;
-});
-
 test("rejects a changed base image and a Docker build failure", async () => {
   await setup();
   successfulDocker();

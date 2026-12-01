@@ -1,17 +1,7 @@
 const RELEASE_INDEX_URL = "https://nodejs.org/dist/index.json";
+import versionTools from "./version.mjs";
 
-function numericVersion(version) {
-  const match = /^v(26)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(version);
-  if (!match) return null;
-  return match.slice(1).map(Number);
-}
-
-function compareVersions(left, right) {
-  for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) return left[index] - right[index];
-  }
-  return 0;
-}
+const { compareReleaseVersions, parseReleaseVersion } = versionTools();
 
 export default async function discoverLatestRelease(fetchImpl = fetch, requestedVersion = null) {
   const response = await fetchImpl(RELEASE_INDEX_URL, {
@@ -24,14 +14,14 @@ export default async function discoverLatestRelease(fetchImpl = fetch, requested
   if (!Array.isArray(releases)) throw new Error("Node.js release index must contain an array");
 
   const latest = releases
-    .map((release) => ({ release, version: numericVersion(release?.version) }))
+    .map((release) => ({ release, version: parseReleaseVersion(release?.version) }))
     .filter(
       ({ release, version }) =>
         version &&
         release.files?.includes("linux-x64") &&
         (!requestedVersion || release.version === `v${requestedVersion}`),
     )
-    .sort((left, right) => compareVersions(right.version, left.version))[0];
+    .sort((left, right) => compareReleaseVersions(right.version, left.version))[0];
 
   if (!latest)
     throw new Error(
