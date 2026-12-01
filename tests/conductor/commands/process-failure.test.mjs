@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import formatProcessFailure from "../../../src/conductor/commands/process-error.mjs";
+import formatProcessFailure from "../../../src/conductor/commands/process-failure.mjs";
 
 test("formats named process failures with callback detail", () => {
   expect(
