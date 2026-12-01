@@ -2,6 +2,7 @@ import path from "node:path";
 import validateImageRecord from "./validation.mjs";
 import loadImagePublicationSettings from "./settings.mjs";
 import loadImagePublicationFiles from "./publication-files.mjs";
+import validateImageReleaseMatch from "./release-match.mjs";
 
 export default async function loadImagePublicationInput(argv, env = process.env) {
   const { recordPath, repositoryRoot, keyFingerprint, gpgHome } = loadImagePublicationSettings(
@@ -18,7 +19,6 @@ export default async function loadImagePublicationInput(argv, env = process.env)
   });
   const image = validateImageRecord(record);
   const oldRoot = path.join(repositoryRoot, ".generations", oldActive.generation);
-  if (catalog.stable?.latest?.node_version !== image.source_release)
-    throw new Error("image release does not match the published stable RPM");
+  validateImageReleaseMatch(image, catalog);
   return { repositoryRoot, recordPath, keyFingerprint, gpgHome, image, oldRoot };
 }

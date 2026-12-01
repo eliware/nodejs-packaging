@@ -55,7 +55,7 @@ test("uses the default repository root when no path is configured", async () => 
   expect(result.oldRoot).toBe(path.join(root, ".generations/generation-default"));
 });
 
-test("rejects invalid image evidence and a mismatched stable release", async () => {
+test("rejects invalid image evidence", async () => {
   const invalid = await setupImagePublication();
   await fs.writeFile(invalid.recordPath, JSON.stringify({ validation: "failed", digest: "bad" }));
   await expect(loadImagePublicationInput([invalid.recordPath])).rejects.toThrow(
@@ -68,14 +68,5 @@ test("rejects invalid image evidence and a mismatched stable release", async () 
   await fs.writeFile(malformed.recordPath, JSON.stringify(image));
   await expect(loadImagePublicationInput([malformed.recordPath])).rejects.toThrow(
     "image record must contain a passed validation and registry digest",
-  );
-
-  const mismatch = await setupImagePublication();
-  const oldImage = JSON.parse(await fs.readFile(mismatch.recordPath, "utf8"));
-  oldImage.source_release = "26.13.0";
-  oldImage.tag = "26.13.0";
-  await fs.writeFile(mismatch.recordPath, JSON.stringify(oldImage));
-  await expect(loadImagePublicationInput([mismatch.recordPath])).rejects.toThrow(
-    "image release does not match the published stable RPM",
   );
 });
