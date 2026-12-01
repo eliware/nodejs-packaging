@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import writeRepositoryOutput from "./output.mjs";
 
 export default function commitAndPushRepository({
   repositoryRoot,
@@ -21,6 +22,7 @@ export default function commitAndPushRepository({
     return result;
   };
   const status = runGit(["status", "--porcelain=v1"]);
+  let commitOutput = "";
   if (!status.stdout.trim()) {
     console.log("[repo-git] repository is clean. Nothing to commit.");
   } else {
@@ -34,9 +36,8 @@ export default function commitAndPushRepository({
       "-m",
       `Publish Node.js repository generation ${generation}`,
     ]);
-    process.stdout.write(commit.stdout);
+    commitOutput = commit.stdout;
   }
   const push = runGit(["push", remote, `${branch}:${branch}`]);
-  process.stdout.write(push.stdout);
-  console.log(`[repo-git] pushed generation ${generation}`);
+  writeRepositoryOutput({ commitOutput, pushOutput: push.stdout, generation });
 }
