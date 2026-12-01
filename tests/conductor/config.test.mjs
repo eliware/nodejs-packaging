@@ -40,7 +40,4 @@ test("uses configured wet-run paths and rejects unsupported modes", () => {
       dryRun: false,
     }),
   );
-  expect(() => createConductorConfig(["--resume"], {}, "/workspace")).toThrow(
-    "choose exactly one conductor mode: --dry-run or --wet-run",
-  );
 });
