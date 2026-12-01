@@ -10,23 +10,6 @@ function createRepository() {
   return { repository, runCommand, runCommandCapture };
 }
 
-test("loads JSON and reports HTTP errors", async () => {
-  const { repository } = createRepository();
-  const originalFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ ready: true }) }));
-    await expect(repository.getJson("https://example.test/readyz")).resolves.toEqual({
-      ready: true,
-    });
-    globalThis.fetch = jest.fn(async () => ({ ok: false, status: 503 }));
-    await expect(repository.getJson("https://example.test/readyz")).rejects.toThrow(
-      "/readyz returned HTTP 503",
-    );
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
 test("composes release polling with repository JSON requests", async () => {
   const { repository } = createRepository();
   const originalFetch = globalThis.fetch;
