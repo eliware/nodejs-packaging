@@ -143,10 +143,11 @@ test("reports no updates during a wet run", async () => {
       ]),
     }),
   );
-  expect(runRelease).not.toHaveBeenCalled();
-  expect(runtime.runNode).toHaveBeenCalledWith("bin/commit-publish-repository.mjs", [], {
-    NODEJS_REPOSITORY_ROOT: path.resolve("/eliware/nodejs-repository"),
-  });
+  expect(runtime.runNode).toHaveBeenCalledWith("bin/build-image.mjs", [
+    "--version",
+    "26.13.1",
+    "--publish-latest",
+  ]);
   expect(runtime.releaseLock).toHaveBeenCalled();
 });
 

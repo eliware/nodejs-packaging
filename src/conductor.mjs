@@ -68,13 +68,15 @@ export default async function runConductor({
         return;
       }
       if (plan.noOp) {
+        await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
         stage = "repository-commit-push";
         await runNode("bin/commit-publish-repository.mjs", [], {
           NODEJS_REPOSITORY_ROOT: repositoryRoot,
         });
         await notifyConductor({
           title: "No updates available",
-          description: "No updates were found. No packages, images, or repository files changed.",
+          description:
+            "No package or image changes were found. The mutable image tag was synchronized.",
           status: "success",
           fields: [
             { name: "Run", value: runId },

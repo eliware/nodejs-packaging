@@ -17,6 +17,9 @@ test("updates latest after the versioned image has been published", async () => 
       digest,
     ),
   ).resolves.toBe(digest);
+  expect(runDocker).toHaveBeenCalledWith(["pull", "ghcr.io/eliware/centos10-node26:26.13.1"], {
+    stdio: "inherit",
+  });
   expect(runDocker).toHaveBeenCalledWith(
     ["tag", "ghcr.io/eliware/centos10-node26:26.13.1", "ghcr.io/eliware/centos10-node26:latest"],
     { stdio: "inherit" },
