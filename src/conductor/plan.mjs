@@ -47,12 +47,12 @@ export default function planRelease({
     throw new Error("discovered Node.js version is older than the published version");
   const npmUpdate =
     !publishedNpmVersion || compareNpmVersions(latestNpmVersion, publishedNpmVersion) > 0;
+  const imagePublicationRepair = !publishedImageDigest;
   const baseImageUpdate =
-    !publishedImageDigest ||
-    !publishedBaseImageDigest ||
-    publishedBaseImageDigest !== currentBaseImageDigest;
+    !imagePublicationRepair &&
+    (!publishedBaseImageDigest || publishedBaseImageDigest !== currentBaseImageDigest);
   const buildRpm = nodeUpdate || npmUpdate;
-  const buildImage = buildRpm || baseImageUpdate;
+  const buildImage = buildRpm || imagePublicationRepair || baseImageUpdate;
   const reason =
     nodeUpdate && npmUpdate
       ? "nodejs-and-npm-update"
@@ -60,7 +60,7 @@ export default function planRelease({
         ? "nodejs-update"
         : npmUpdate
           ? "npm-update"
-          : !publishedImageDigest
+          : imagePublicationRepair
             ? "image-publication-repair"
             : !publishedBaseImageDigest || publishedBaseImageDigest !== currentBaseImageDigest
               ? "base-image-update"

@@ -14,5 +14,6 @@ export default async function rollbackRepository(
     );
   } catch (error) {
     reportRollbackFailure(error, output);
+    throw error;
   }
 }

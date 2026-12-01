@@ -56,11 +56,13 @@ test("reports rollback failures through the CLI output", async () => {
   const keyFingerprint = "A".repeat(40);
   try {
     process.exitCode = 0;
-    await rollbackRepository(
-      ["--generation", "node-v26.13.1-el10-x86_64-20261119161944"],
-      { NODEJS_SIGNING_KEY: keyFingerprint },
-      output,
-    );
+    await expect(
+      rollbackRepository(
+        ["--generation", "node-v26.13.1-el10-x86_64-20261119161944"],
+        { NODEJS_SIGNING_KEY: keyFingerprint },
+        output,
+      ),
+    ).rejects.toThrow("rollback failed");
     expect(output.error).toHaveBeenCalledWith("rollback failed");
     expect(process.exitCode).toBe(1);
   } finally {
@@ -77,7 +79,7 @@ test.each([
   rollbackGeneration.mockClear();
   try {
     process.exitCode = 0;
-    await rollbackRepository(argv, env, output);
+    await expect(rollbackRepository(argv, env, output)).rejects.toThrow();
     expect(output.error).toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
     expect(rollbackGeneration).not.toHaveBeenCalled();

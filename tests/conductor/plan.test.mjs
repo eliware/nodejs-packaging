@@ -57,14 +57,14 @@ test("does nothing when Node.js, npm, and the base image match", () => {
   expect(result.reason).toBe("no-updates");
 });
 
-test("does nothing when no image record exists and upstream versions match", () => {
+test("repairs a missing image record when upstream versions match", () => {
   const result = plan({
     publishedBaseImageDigest: null,
     publishedImageDigest: null,
   });
   expect(result.buildRpm).toBe(false);
   expect(result.buildImage).toBe(true);
-  expect(result.baseImageUpdate).toBe(true);
+  expect(result.baseImageUpdate).toBe(false);
   expect(result.noOp).toBe(false);
   expect(result.reason).toBe("image-publication-repair");
 });
@@ -77,7 +77,7 @@ test("builds an image when the published image has no base digest", () => {
 
 test("builds an image when the base digest exists but the image digest does not", () => {
   const result = plan({ publishedImageDigest: null });
-  expect(result.baseImageUpdate).toBe(true);
+  expect(result.baseImageUpdate).toBe(false);
   expect(result.buildImage).toBe(true);
   expect(result.reason).toBe("image-publication-repair");
 });
@@ -135,7 +135,7 @@ test("rebuilds RPM and image for a newer npm release without an image record", (
   expect(result).toEqual(
     expect.objectContaining({
       npmUpdate: true,
-      baseImageUpdate: true,
+      baseImageUpdate: false,
       buildRpm: true,
       buildImage: true,
       reason: "npm-update",
