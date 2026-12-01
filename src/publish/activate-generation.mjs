@@ -1,6 +1,7 @@
 import path from "node:path";
 import copyRootFiles from "./root-files.mjs";
 import createActivationSnapshot from "./activation/snapshot.mjs";
+import rollbackActivation from "./activation/rollback.mjs";
 
 export default async function activateGeneration({
   repositoryRoot,
@@ -48,10 +49,7 @@ export default async function activateGeneration({
         path.join(metadataRoot, name),
       );
   } catch (error) {
-    const rollbackErrors = await snapshot.restore(files);
-    if (rollbackErrors.length)
-      throw new AggregateError([error, ...rollbackErrors], "generation activation rollback failed");
-    throw error;
+    await rollbackActivation(error, snapshot, files);
   }
   await snapshot.cleanup();
 }
