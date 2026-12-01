@@ -2,9 +2,9 @@ import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
 import buildImage from "../../src/image/build-image.mjs";
 
-test("builds the versioned image with pinned release inputs", () => {
-  const runDocker = jest.fn();
-  buildImage({
+test("builds the versioned image with pinned release inputs", async () => {
+  const runDocker = jest.fn(async () => ({ status: 0 }));
+  await buildImage({
     runDocker,
     root: "/virtual/project",
     version: "26.13.1",

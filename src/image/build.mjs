@@ -42,7 +42,7 @@ export default async function main(argv = process.argv.slice(2)) {
     );
   const context = await mkdtemp(path.join(os.tmpdir(), "centos10-node26-image-"));
   try {
-    buildImage({
+    await buildImage({
       runDocker,
       root,
       version,

@@ -1,6 +1,6 @@
 import path from "node:path";
 
-export default function buildImage({
+export default async function buildImage({
   runDocker,
   root,
   version,
