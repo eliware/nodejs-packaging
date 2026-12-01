@@ -19,3 +19,16 @@ test("escapes report values before adding them to the release card", () => {
   expect(html).toContain("reason &quot;one&quot;");
   expect(html).toContain("<strong></strong>");
 });
+
+test("shows the published state when the run changes the image", () => {
+  const html = renderReleaseCardHtml({
+    logoData: "data:image/svg+xml;base64,logo",
+    status: "PUBLISHED",
+    statusColor: "green",
+    details: [],
+    runId: "run-1",
+    reason: "new release",
+    changed: true,
+  });
+  expect(html).toContain("<strong>Published</strong>");
+});
