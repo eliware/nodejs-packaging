@@ -7,7 +7,6 @@ export default function runCommand(command, args, options = {}) {
     stdio: "inherit",
     onStdout: () => {},
     onStderr: () => {},
-    onError: () => {},
     onExit: async () => "",
   }).then(({ code }) => ({ code }));
 }

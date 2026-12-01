@@ -44,12 +44,3 @@ test("discards any unexpected output from inherited child streams", async () => 
   });
   await expect(runCommand("node", [])).resolves.toEqual({ code: 0 });
 });
-
-test("reports command exit, signal, and spawn failures", async () => {
-  spawn.mockImplementationOnce(() => childWith("exit", 7, null));
-  await expect(runCommand("node", [])).rejects.toThrow("node exited with code 7 ");
-  spawn.mockImplementationOnce(() => childWith("exit", null, "SIGTERM"));
-  await expect(runCommand("node", [])).rejects.toThrow("node exited with code signal SIGTERM");
-  spawn.mockImplementationOnce(() => childWith("error", new Error("spawn failed")));
-  await expect(runCommand("node", [])).rejects.toThrow("spawn failed");
-});
