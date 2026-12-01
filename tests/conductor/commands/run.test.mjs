@@ -1,36 +1,32 @@
-import { EventEmitter } from "node:events";
 import { expect, jest, test } from "@jest/globals";
-const spawn = jest.fn();
-jest.unstable_mockModule("node:child_process", () => ({ spawn }));
+
+const runProcess = jest.fn(async () => ({ code: 0, stdout: "captured", stderr: "captured" }));
+jest.unstable_mockModule("../../../src/conductor/commands/process.mjs", () => ({
+  default: runProcess,
+}));
 const { default: runCommand } = await import("../../../src/conductor/commands/run.mjs");
 
-function childWith(event, ...values) {
-  const child = new EventEmitter();
-  process.nextTick(() => {
-    child.emit(event, ...values);
-    child.emit(
-      event === "error" ? "close" : "close",
-      ...(event === "error" ? [null, null] : values),
-    );
-  });
-  return child;
-}
-
-test("runs commands with inherited streams and runner defaults", async () => {
-  spawn.mockImplementationOnce(() => childWith("exit", 0, null));
-  await expect(runCommand("node", ["script.mjs"], { cwd: "/virtual" })).resolves.toEqual({
-    code: 0,
-  });
-  expect(spawn).toHaveBeenCalledWith("node", ["script.mjs"], {
+test("delegates inherited command settings and returns the process code", async () => {
+  runProcess.mockClear();
+  await expect(
+    runCommand("node", ["script.mjs"], { env: { MODE: "test" }, cwd: "/virtual" }),
+  ).resolves.toEqual({ code: 0 });
+  expect(runProcess).toHaveBeenCalledWith("node", ["script.mjs"], {
     cwd: "/virtual",
-    env: process.env,
+    env: { MODE: "test" },
     stdio: "inherit",
+    onExit: expect.any(Function),
   });
-  spawn.mockImplementationOnce(() => childWith("exit", 0, null));
+  await expect(runProcess.mock.calls[0][2].onExit()).resolves.toBe("");
+});
+
+test("uses the process environment when options are omitted", async () => {
+  runProcess.mockClear();
   await expect(runCommand("node", [])).resolves.toEqual({ code: 0 });
-  expect(spawn).toHaveBeenLastCalledWith("node", [], {
+  expect(runProcess).toHaveBeenCalledWith("node", [], {
     cwd: undefined,
     env: process.env,
     stdio: "inherit",
+    onExit: expect.any(Function),
   });
 });
