@@ -5,10 +5,11 @@ import loadReleaseInput from "./release/input.mjs";
 import prepareReleaseGeneration from "./release/generation.mjs";
 import activateGeneration from "./activate-generation.mjs";
 import pruneGenerations from "./retention.mjs";
-import runRepositoryTool from "./repository-tools.mjs";
 import copyReleaseLogs from "./release/logs.mjs";
 import assertSafeRepositoryPaths from "./release/paths.mjs";
 import loadReleaseRpmInput from "./release/rpm-input.mjs";
+import createRepositoryToolRunner from "./release/repository-tool-runner.mjs";
+import writeReleaseResult from "./release/result.mjs";
 const files = publishFilesystemModule();
 export default async function main(argv = process.argv.slice(2)) {
   const { candidateRoot, repositoryRoot, keyFingerprint, gpgHome } = loadReleaseInput(argv);
@@ -24,6 +25,7 @@ export default async function main(argv = process.argv.slice(2)) {
 
   let activated = false;
   const repositoryToolOutput = [];
+  const runTool = createRepositoryToolRunner({ stagingRoot, output: repositoryToolOutput });
   try {
     const { rpmSha256 } = await prepareReleaseGeneration({
       stagingRoot,
@@ -31,14 +33,7 @@ export default async function main(argv = process.argv.slice(2)) {
       generationId,
       keyFingerprint,
       gpgHome,
-      run: (command, args, extraEnv = {}) =>
-        runRepositoryTool({
-          command,
-          args,
-          extraEnv,
-          stagingRoot,
-          output: repositoryToolOutput,
-        }),
+      run: runTool,
       files,
     });
 
@@ -58,9 +53,7 @@ export default async function main(argv = process.argv.slice(2)) {
     });
     activated = true;
     await pruneGenerations(repositoryRoot, generationId);
-    process.stdout.write(
-      `${JSON.stringify({ generation: generationId, repository: repositoryRoot, rpm_sha256: rpmSha256, signing_key: keyFingerprint }, null, 2)}\n`,
-    );
+    writeReleaseResult({ generationId, repositoryRoot, rpmSha256, keyFingerprint });
   } catch (error) {
     await rm(stagingRoot, { recursive: true, force: true });
     if (!activated) await rm(finalRoot, { recursive: true, force: true });
