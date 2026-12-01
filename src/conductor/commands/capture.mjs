@@ -1,6 +1,6 @@
 import captureOutput from "./logged/capture/output.mjs";
 import runProcess from "./process.mjs";
-import redactCommandOutput from "./redact.mjs";
+import redactCapturedResult from "./captured-result.mjs";
 
 export default async function runCommandCapture(command, args, options = {}) {
   const result = await runProcess(command, args, {
@@ -10,9 +10,5 @@ export default async function runCommandCapture(command, args, options = {}) {
     ...captureOutput(options),
   });
   const env = options.env || process.env;
-  return {
-    ...result,
-    stdout: redactCommandOutput(result.stdout, env),
-    stderr: redactCommandOutput(result.stderr, env),
-  };
+  return redactCapturedResult(result, env);
 }
