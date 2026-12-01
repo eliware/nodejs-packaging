@@ -69,6 +69,18 @@ test("does nothing when no image record exists and upstream versions match", () 
   expect(result.reason).toBe("base-image-update");
 });
 
+test("builds an image when the published image has no base digest", () => {
+  const result = plan({ publishedBaseImageDigest: null });
+  expect(result.baseImageUpdate).toBe(true);
+  expect(result.buildImage).toBe(true);
+});
+
+test("builds an image when the base digest exists but the image digest does not", () => {
+  const result = plan({ publishedImageDigest: null });
+  expect(result.baseImageUpdate).toBe(true);
+  expect(result.buildImage).toBe(true);
+});
+
 test("builds the RPM when the published release has no npm version", () => {
   const result = plan({ publishedNpmVersion: null });
   expect(result.npmUpdate).toBe(true);
