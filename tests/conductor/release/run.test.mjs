@@ -71,7 +71,10 @@ test("publishes RPM and image releases and records final completion", async () =
       "bin/build-image.mjs",
       "bin/publish-image-record.mjs",
       "bin/commit-publish-repository.mjs",
+      "bin/build-image.mjs",
     ]);
+    expect(calls[4][1]).toContain("--defer-latest");
+    expect(calls[7][1]).toEqual(["--version", "26.13.1", "--publish-latest"]);
     const imageRecordCall = calls.find(([script]) => script === "bin/publish-image-record.mjs");
     expect(imageRecordCall[2]).toEqual({ NODEJS_REPOSITORY_ROOT: options.repositoryRoot });
     expect(options.waitForPublishedRelease).toHaveBeenCalledWith("26.13.1", "12.2.3");
@@ -120,6 +123,7 @@ test("reuses the published RPM when the base image changes", async () => {
       "bin/build-image.mjs",
       "bin/publish-image-record.mjs",
       "bin/commit-publish-repository.mjs",
+      "bin/build-image.mjs",
     ]);
     expect(options.waitForPublishedRelease).not.toHaveBeenCalled();
     expect(options.checkpoint).toHaveBeenCalledTimes(1);

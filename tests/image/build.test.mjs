@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
 import memoryFilesystemFixture from "../../test-fixtures/memory-fs.mjs";
+import imageDockerFixture from "../../test-fixtures/image-docker.mjs";
 
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
@@ -14,6 +15,12 @@ const sourceSha = "a".repeat(64);
 const rpmSha = "b".repeat(64);
 const registryDigest = `sha256:${"c".repeat(64)}`;
 const baseDigest = `quay.io/centos/centos@sha256:${"d".repeat(64)}`;
+const { scenario: dockerScenario, successful: successfulDocker } = imageDockerFixture({
+  spawnSync,
+  baseDigest,
+  version,
+  registryDigest,
+});
 const catalog = {
   metadata_version: "0.1.0",
   node_major: 26,
@@ -42,56 +49,6 @@ async function setup() {
   );
   process.env.NODEJS_REPOSITORY_URL = "https://nodejs.eliware.org";
   globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => catalog }));
-}
-
-function dockerScenario(overrides = {}) {
-  let pushIndex = 0;
-  spawnSync.mockImplementation((command, args) => {
-    if (args[0] === "pull") return overrides.pull || { status: 0 };
-    if (args[0] === "image" && args[2] === "quay.io/centos/centos:stream10")
-      return (
-        overrides.baseInspect || {
-          status: 0,
-          stdout: JSON.stringify([{ RepoDigests: [baseDigest] }]),
-        }
-      );
-    if (args[0] === "build") return overrides.build || { status: 0 };
-    if (args[0] === "run") {
-      const commandName = args[args.indexOf("--entrypoint") + 1];
-      return (
-        overrides[commandName] || {
-          status: 0,
-          stdout: commandName === "node" ? `v${version}\n` : "12.2.3\n",
-        }
-      );
-    }
-    if (args[0] === "tag") return overrides.tag || { status: 0 };
-    if (args[0] === "push")
-      return (
-        overrides.pushes?.[pushIndex++] ||
-        overrides.push || { status: 0, stdout: `digest: ${registryDigest}\n` }
-      );
-    return { status: 0, stdout: JSON.stringify([{ Id: "sha256:local" }]) };
-  });
-}
-
-function successfulDocker() {
-  spawnSync.mockImplementation((command, args) => {
-    if (args[0] === "image" && args[2] === "quay.io/centos/centos:stream10")
-      return { status: 0, stdout: JSON.stringify([{ RepoDigests: [baseDigest] }]), stderr: "" };
-    if (args[0] === "image" && args[2] !== "quay.io/centos/centos:stream10")
-      return { status: 0, stdout: JSON.stringify([{ Id: "sha256:local" }]), stderr: "" };
-    if (args[0] === "run") {
-      const commandName = args[args.indexOf("--entrypoint") + 1];
-      return {
-        status: 0,
-        stdout: commandName === "node" ? `v${version}\n` : "12.2.3\n",
-        stderr: "",
-      };
-    }
-    if (args[0] === "push") return { status: 0, stdout: `digest: ${registryDigest}\n`, stderr: "" };
-    return { status: 0, stdout: "", stderr: "" };
-  });
 }
 
 test("rejects a non-Node.js 26 image version before accessing the repository", async () => {
@@ -180,6 +137,57 @@ test("pushes a checked image and records the registry digest", async () => {
     stdout.mockRestore();
     delete process.env.NODEJS_REPOSITORY_URL;
   }
+});
+
+test("publishes latest from a recorded image without rebuilding it", async () => {
+  await setup();
+  spawnSync.mockClear();
+  await fs.mkdir(path.join(process.cwd(), "artifacts/images", version), { recursive: true });
+  await fs.writeFile(
+    path.join(process.cwd(), "artifacts/images", version, "image.json"),
+    JSON.stringify({ published: true, digest: registryDigest }),
+  );
+  successfulDocker();
+  const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  try {
+    await main(["--version", version, "--publish-latest"]);
+    expect(spawnSync).toHaveBeenCalledWith(
+      "docker",
+      [
+        "tag",
+        `ghcr.io/eliware/centos10-node26:${version}`,
+        "ghcr.io/eliware/centos10-node26:latest",
+      ],
+      expect.any(Object),
+    );
+    expect(spawnSync).toHaveBeenCalledWith(
+      "docker",
+      ["push", "ghcr.io/eliware/centos10-node26:latest"],
+      expect.any(Object),
+    );
+    expect(spawnSync).not.toHaveBeenCalledWith(
+      "docker",
+      expect.arrayContaining(["build"]),
+      expect.any(Object),
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  } finally {
+    output.mockRestore();
+    delete process.env.NODEJS_REPOSITORY_URL;
+  }
+});
+
+test("rejects latest publication without a published image record", async () => {
+  await setup();
+  await fs.mkdir(path.join(process.cwd(), "artifacts/images", version), { recursive: true });
+  await fs.writeFile(
+    path.join(process.cwd(), "artifacts/images", version, "image.json"),
+    JSON.stringify({ published: false, digest: null }),
+  );
+  await expect(main(["--version", version, "--publish-latest"])).rejects.toThrow(
+    "image record does not contain a successful publication",
+  );
+  delete process.env.NODEJS_REPOSITORY_URL;
 });
 
 test("rejects a changed base image and a Docker build failure", async () => {

@@ -3,7 +3,7 @@ import path from "node:path";
 
 const publishBuiltImage = jest.fn(async () => "sha256:digest");
 const writeImageRecord = jest.fn(async () => {});
-jest.unstable_mockModule("../../src/image/publish-build.mjs", () => ({
+jest.unstable_mockModule("../../src/image/publish/build.mjs", () => ({
   default: publishBuiltImage,
 }));
 jest.unstable_mockModule("../../src/image/record.mjs", () => ({ default: writeImageRecord }));
@@ -34,7 +34,7 @@ test("publishes an image and writes its publication record", async () => {
   writeImageRecord.mockClear();
   const value = input();
   await publishImage(value);
-  expect(publishBuiltImage).toHaveBeenCalledWith(value.image, value.target.image);
+  expect(publishBuiltImage).toHaveBeenCalledWith(value.image, value.target.image, false);
   expect(writeImageRecord).toHaveBeenCalledWith(
     path.join(path.resolve("/repository"), "artifacts/images/26.13.1"),
     expect.objectContaining({

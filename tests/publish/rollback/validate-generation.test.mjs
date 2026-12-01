@@ -42,8 +42,20 @@ function fixtures(overrides = {}) {
   );
   const hashFile = jest.fn(async () => hash);
   const lstat = jest.fn(async () => ({ size: 4, isFile: () => true }));
-  return { load, hashFile, lstat };
+  const listFiles = jest.fn(async () => manifest.files);
+  return { load, hashFile, lstat, listFiles };
 }
+
+test("rejects a manifest that omits a generation file", async () => {
+  const dependencies = fixtures();
+  dependencies.listFiles.mockResolvedValue([
+    { path: "el10/x86_64/stable/node.rpm", sha256: hash, size: 4 },
+    { path: "metadata/active-generation.json", sha256: hash, size: 4 },
+  ]);
+  await expect(
+    validateGeneration(repositoryRoot, generation, dependencies.load, dependencies),
+  ).rejects.toThrow("generation manifest does not list every generation file");
+});
 
 test("validates and resolves a complete retained generation", async () => {
   const dependencies = fixtures();
@@ -94,16 +106,15 @@ test("uses filesystem defaults to verify a retained generation", async () => {
   const rpm = "rpm bytes";
   const repository = "repository metadata";
   const catalog = "catalog metadata";
+  const active = JSON.stringify({ metadata_version: "0.1.0", schema: 1, generation });
   await fs.mkdir(path.dirname(rpmPath), { recursive: true });
   await fs.mkdir(path.dirname(repositoryPath), { recursive: true });
   await fs.mkdir(metadataRoot, { recursive: true });
   await fs.writeFile(rpmPath, rpm);
   await fs.writeFile(repositoryPath, repository);
   await fs.writeFile(catalogPath, catalog);
-  await fs.writeFile(
-    path.join(metadataRoot, "active-generation.json"),
-    JSON.stringify({ metadata_version: "0.1.0", schema: 1, generation }),
-  );
+  await fs.writeFile(path.join(metadataRoot, "active-generation.json"), active);
+  await fs.writeFile(path.join(generationRoot, "generation.json"), active);
   await fs.writeFile(
     path.join(metadataRoot, "release-manifest.json"),
     JSON.stringify({
@@ -119,6 +130,26 @@ test("uses filesystem defaults to verify a retained generation", async () => {
           path: "el10/x86_64/stable/node.rpm",
           sha256: digest(rpm),
           size: Buffer.byteLength(rpm),
+        },
+        {
+          path: "el10/x86_64/stable/repodata/repomd.xml",
+          sha256: digest(repository),
+          size: Buffer.byteLength(repository),
+        },
+        {
+          path: "generation.json",
+          sha256: digest(active),
+          size: Buffer.byteLength(active),
+        },
+        {
+          path: "metadata/active-generation.json",
+          sha256: digest(active),
+          size: Buffer.byteLength(active),
+        },
+        {
+          path: "metadata/catalog.json",
+          sha256: digest(catalog),
+          size: Buffer.byteLength(catalog),
         },
       ],
     }),

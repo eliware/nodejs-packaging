@@ -68,6 +68,7 @@ export default async function runRelease(options) {
     "--base-digest",
     currentBaseDigest,
     "--push",
+    "--defer-latest",
   ]);
   const imageRecordPath = path.join(root, "artifacts/images", nodeVersion, "image.json");
   const image = JSON.parse(await readFile(imageRecordPath, "utf8"));
@@ -109,6 +110,7 @@ export default async function runRelease(options) {
   await runNode("bin/commit-publish-repository.mjs", [], {
     NODEJS_REPOSITORY_ROOT: repositoryRoot,
   });
+  await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
   await notifyConductor({
     title: "Node.js conductor run completed",
     description:

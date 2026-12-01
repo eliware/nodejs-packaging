@@ -1,4 +1,4 @@
-import publishBuiltImage from "./publish-build.mjs";
+import publishBuiltImage from "./publish/build.mjs";
 import writeImageRecord from "./record.mjs";
 import inspectPublishedImage from "./inspection.mjs";
 
@@ -14,8 +14,11 @@ export default async function publishImage({
   baseImage,
   baseDigest,
   runDocker,
+  deferLatest = false,
 }) {
-  const registryDigest = pushImage ? await publishBuiltImage(image, target.image) : null;
+  const registryDigest = pushImage
+    ? await publishBuiltImage(image, target.image, deferLatest)
+    : null;
   const { record, resultDir } = inspectPublishedImage({
     target,
     pushImage,
