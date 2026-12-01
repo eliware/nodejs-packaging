@@ -63,7 +63,11 @@ It reports if a build is needed without publishing artifacts.
 The wet run requires a Discord webhook and starts release work when an input changed.
 
 The conductor builds an RPM and image when Node.js or npm changes. It reuses the published RPM when only the base image changes.
-It skips builds when all three inputs match the published release.
+It skips RPM and image builds when all three inputs match the published release.
+After it pushes a new repository generation, the conductor updates the GHCR `latest` tag.
+When a wet run finds no release changes, it pulls the recorded versioned image and updates `latest`.
+If the update fails after a repository push, a later wet no-op run retries it.
+
 It sends Discord messages after passed checkpoints and after the release finishes.
 
 The systemd timer starts daily at 13:00 UTC. This is 8:00 AM Eastern Standard Time and 9:00 AM Eastern Daylight Time.

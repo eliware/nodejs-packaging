@@ -47,7 +47,7 @@ Store each immutable publication generation under `.generations/<generation-id>/
 Keep the active generation and the six most recently modified generations. Prune older generations only after the new generation becomes active.
 Keep `preview.available` set to `false` in the catalog. Do not publish preview paths or pointers.
 
-To restore a retained generation, run `npm run repository:rollback -- --generation <generation-id>` on the packaging host. The command verifies the signed release manifest before it restores repository pointers.
+To restore a retained generation, run `npm run repository:rollback -- --generation <generation-id>` on the packaging host. The command verifies the signed release manifest, checks its complete file inventory and hashes, then restores repository pointers.
 
 For an interrupted publication, keep the active generation unchanged. Remove the incomplete `.staging-*` directory, then rerun the release command. Do not edit published metadata by hand.
 Publish a complete generation before you set the active generation pointer. The Node.js HTTP application reads published files only.
@@ -66,7 +66,7 @@ Sign RPM files, RPM repository metadata, release manifests, and provenance recor
 Check the Node.js release, npm@latest, and the CentOS base digest once each day.
 Build an RPM and image when Node.js or npm has a newer version.
 Use the published RPM when only the CentOS base digest changes.
-Skip release work when all three inputs match the published release.
+Skip RPM and image builds when all three inputs match the published release. During a wet no-op run, pull the recorded versioned image and update the GHCR `latest` tag.
 
 Run archive verification, RPM packaging, package checks, repository generation, signing, image builds, image checks, and publication on the packaging host.
 

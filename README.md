@@ -25,7 +25,7 @@ Reproducible Node.js package builds, signed repositories, runtime images, and re
 The conductor checks stable Node.js 26, npm, and the CentOS Stream 10 base image. It packages official Node.js x64 binaries as signed RPMs.
 
 It builds an RPM and image when Node.js or npm changes. It reuses the RPM when only the base image changes.
-It skips release work when all checked inputs match the published release.
+It skips RPM and image builds when all checked inputs match. Wet no-op runs also update the GHCR `latest` tag.
 
 ## Requirements
 
