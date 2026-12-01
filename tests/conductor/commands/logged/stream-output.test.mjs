@@ -19,3 +19,13 @@ test("routes visible output and suppresses quiet output", () => {
     stderr.mockRestore();
   }
 });
+
+test("routes redacted output even when logging is enabled", () => {
+  const stdout = { write: jest.fn() };
+  const stderr = { write: jest.fn() };
+  const handlers = createStreamOutput({ always: true, stdout, stderr, logPath: "/log" });
+  handlers.onStdout("safe output");
+  handlers.onStderr("safe warning");
+  expect(stdout.write).toHaveBeenCalledWith("safe output");
+  expect(stderr.write).toHaveBeenCalledWith("safe warning");
+});

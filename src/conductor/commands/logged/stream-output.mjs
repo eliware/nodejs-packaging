@@ -1,10 +1,12 @@
 export default function createStreamOutput(options = {}) {
+  const stdout = options.stdout || process.stdout;
+  const stderr = options.stderr || process.stderr;
   return {
     onStdout: (chunk) => {
-      if (!options.quiet && !options.logPath) process.stdout.write(chunk);
+      if (options.always || (!options.quiet && !options.logPath)) stdout.write(chunk);
     },
     onStderr: (chunk) => {
-      if (!options.quiet && !options.logPath) process.stderr.write(chunk);
+      if (options.always || (!options.quiet && !options.logPath)) stderr.write(chunk);
     },
   };
 }
