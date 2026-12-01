@@ -1,7 +1,7 @@
 import filesystemModule from "../filesystem.mjs";
 import activateGeneration from "../activate-generation.mjs";
 import verifyGenerationSignature from "./verify-signature.mjs";
-import validateGeneration from "./validate-generation.mjs";
+import validateGeneration from "./validation.mjs";
 
 const files = filesystemModule();
 export default async function rollbackGeneration(repositoryRoot, generation, dependencies = {}) {

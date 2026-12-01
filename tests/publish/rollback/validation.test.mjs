@@ -8,7 +8,7 @@ const fs = createMemoryFs();
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:fs", () => ({ createReadStream: fs.createReadStream }));
 const { default: validateGeneration } =
-  await import("../../../src/publish/rollback/validate-generation.mjs");
+  await import("../../../src/publish/rollback/validation.mjs");
 
 const generation = "node-v26.1.2-el10-x86_64-20261120112233";
 const repositoryRoot = path.resolve("/virtual/rollback");

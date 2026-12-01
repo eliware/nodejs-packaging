@@ -10,7 +10,7 @@ const signatureStatus = `[GNUPG:] VALIDSIG ${fingerprint} 2026-01-01 1 0 4 0 1 1
 jest.unstable_mockModule("node:child_process", () => ({
   spawnSync: jest.fn(() => ({ status: 0, stdout: signatureStatus })),
 }));
-jest.unstable_mockModule("../../../src/publish/rollback/validate-generation.mjs", () => ({
+jest.unstable_mockModule("../../../src/publish/rollback/validation.mjs", () => ({
   default: validateGeneration,
 }));
 jest.unstable_mockModule("../../../src/publish/activate-generation.mjs", () => ({
