@@ -19,6 +19,8 @@ export default async function validateManifestFiles(root, files, dependencies = 
     const file = path.resolve(root, relative);
     if (
       path.isAbsolute(relative) ||
+      path.win32.isAbsolute(relative) ||
+      relative.split(/[\\/]/).includes("..") ||
       path.relative(root, file).startsWith(`..${path.sep}`) ||
       path.relative(root, file) === ".."
     )

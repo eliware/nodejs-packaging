@@ -35,6 +35,8 @@ test("validates manifest file paths, types, sizes, and hashes", async () => {
     { path: "file.rpm", sha256: hash, size: -1 },
     { path: "/outside", sha256: hash, size: 4 },
     { path: "../outside", sha256: hash, size: 4 },
+    { path: "dir/../outside", sha256: hash, size: 4 },
+    { path: "dir\\..\\outside", sha256: hash, size: 4 },
     { path: "..", sha256: hash, size: 4 },
   ]) {
     await expect(validateManifestFiles(root, [entry], dependencies())).rejects.toThrow(
