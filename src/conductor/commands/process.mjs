@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import collectProcessOutput from "./output.mjs";
-import formatProcessFailure from "./process-failure.mjs";
+import createProcessFailure from "./failure.mjs";
 
 export default function runProcess(command, args, options) {
   return new Promise((resolve, reject) => {
@@ -31,15 +31,13 @@ export default function runProcess(command, args, options) {
         if (code === 0) resolve({ code, ...output });
         else
           reject(
-            new Error(
-              formatProcessFailure({
-                command,
-                code,
-                signal,
-                failureDetail,
-                failureName: options.failureName,
-              }),
-            ),
+            createProcessFailure({
+              command,
+              code,
+              signal,
+              failureDetail,
+              failureName: options.failureName,
+            }),
           );
       } catch (error) {
         reject(error);
