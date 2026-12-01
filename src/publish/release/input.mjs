@@ -1,16 +1,14 @@
 import path from "node:path";
 import parseArguments from "../../cli/arguments.mjs";
+import resolveSigningSettings from "../settings/signing.mjs";
 
 export default function loadReleaseInput(argv, environment = process.env) {
   const args = parseArguments(argv);
   const version = args.get("version");
   const candidateRoot = path.resolve(args.get("candidate") || "");
-  const repositoryRoot = path.resolve(
-    args.get("repository") || environment.NODEJS_REPOSITORY_ROOT || "/eliware/nodejs-repository",
-  );
-  const keyFingerprint = environment.NODEJS_SIGNING_KEY;
-  const gpgHome = path.resolve(
-    environment.NODEJS_GNUPGHOME || "/var/lib/eliware/nodejs-signing/gnupg",
+  const { repositoryRoot, keyFingerprint, gpgHome } = resolveSigningSettings(
+    environment,
+    args.get("repository"),
   );
   if (!/^26\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version || ""))
     throw new Error("pass a stable Node.js 26 version with --version");

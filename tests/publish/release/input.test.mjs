@@ -22,6 +22,7 @@ test("resolves publication inputs", () => {
 });
 
 test("rejects invalid versions, candidate paths, and signing keys", () => {
+  expect(() => loadReleaseInput([])).toThrow("pass a stable Node.js 26 version");
   expect(() => loadReleaseInput([], {})).toThrow("pass a stable Node.js 26 version");
   expect(() => loadReleaseInput(["--version", "27.0.0"], {})).toThrow(
     "pass a stable Node.js 26 version",
