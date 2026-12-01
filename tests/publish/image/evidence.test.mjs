@@ -1,60 +1,60 @@
-import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
 
-const { createMemoryFs } = memoryFilesystemFixture();
-const fs = createMemoryFs();
+const writePackageEvidence = jest.fn(async () => "/stage/metadata/provenance/package.json");
+const writeImageValidation = jest.fn(async () => {});
+const writeImageProvenance = jest.fn(async () => "/stage/metadata/provenance/image.json");
 const sign = jest.fn(async () => {});
-jest.unstable_mockModule("node:fs/promises", () => fs);
+const rm = jest.fn(async () => {});
+jest.unstable_mockModule("../../../src/publish/image/evidence/package.mjs", () => ({
+  default: writePackageEvidence,
+}));
+jest.unstable_mockModule("../../../src/publish/image/evidence/validation.mjs", () => ({
+  default: writeImageValidation,
+}));
+jest.unstable_mockModule("../../../src/publish/image/evidence/provenance.mjs", () => ({
+  default: writeImageProvenance,
+}));
 jest.unstable_mockModule("../../../src/publish/sign.mjs", () => ({ default: sign }));
+jest.unstable_mockModule("node:fs/promises", () => ({ rm }));
 const { default: writeImageEvidence } = await import("../../../src/publish/image/evidence.mjs");
 
-test("writes image validation and signed provenance evidence", async () => {
-  const stage = "/virtual/image-evidence";
-  const packageProvenancePath = path.join(stage, "metadata/provenance/package.json");
-  await fs.mkdir(path.dirname(packageProvenancePath), { recursive: true });
-  await fs.mkdir(path.join(stage, "metadata/validation"), { recursive: true });
-  await fs.writeFile(packageProvenancePath, JSON.stringify({ package: "nodejs26" }));
-  await fs.writeFile(`${packageProvenancePath}.asc`, "old signature");
-  const files = {
-    writeJson: async (file, value) => {
-      await fs.mkdir(path.dirname(file), { recursive: true });
-      await fs.writeFile(file, `${JSON.stringify(value, null, 2)}\n`);
-    },
-  };
-  const image = {
-    repository: "ghcr.io/eliware/centos10-node26",
-    tag: "26.13.1",
-    digest: `sha256:${"a".repeat(64)}`,
-    base_image: "quay.io/centos/centos:stream10",
-    base_image_digest: `quay.io/centos/centos@sha256:${"b".repeat(64)}`,
-    source_release: "26.13.1",
-    source_sha256: "c".repeat(64),
-    local_image_id: "sha256:local",
-  };
-  const imageRecord = {
-    ...image,
-    validation: "passed",
-    provenance_path: "metadata/provenance/images/nodejs26-26.13.1.json",
-  };
-  await writeImageEvidence({
-    stage,
-    image,
-    imageRecord,
+test("coordinates evidence writers and signs both provenance records", async () => {
+  const input = {
+    stage: "/stage",
+    image: { source_release: "26.13.1" },
+    imageRecord: { provenance_path: "metadata/provenance/image.json" },
     generationId: "generation-1",
     generated: "2026-11-19T12:00:00.000Z",
     keyFingerprint: "F".repeat(40),
     gpgHome: "/keys",
-    files,
+    files: { writeJson: jest.fn() },
+  };
+  await writeImageEvidence(input);
+  expect(writePackageEvidence).toHaveBeenCalledWith({
+    stage: input.stage,
+    generationId: input.generationId,
+    files: input.files,
   });
-  expect(JSON.parse(await fs.readFile(packageProvenancePath, "utf8"))).toEqual(
-    expect.objectContaining({ generation_id: "generation-1" }),
+  expect(rm).toHaveBeenCalledWith("/stage/metadata/provenance/package.json.asc", { force: true });
+  expect(writeImageValidation).toHaveBeenCalledWith({
+    stage: input.stage,
+    image: input.image,
+    generated: input.generated,
+    files: input.files,
+  });
+  expect(writeImageProvenance).toHaveBeenCalledWith(
+    expect.objectContaining({ image: input.image, imageRecord: input.imageRecord }),
   );
-  await expect(fs.stat(`${packageProvenancePath}.asc`)).rejects.toMatchObject({ code: "ENOENT" });
-  expect(
-    JSON.parse(await fs.readFile(path.join(stage, "metadata/validation/image.json"), "utf8")),
-  ).toEqual(
-    expect.objectContaining({ smoke_test: "passed", registry_push: "passed", status: "passed" }),
+  expect(sign).toHaveBeenNthCalledWith(
+    1,
+    "/stage/metadata/provenance/package.json",
+    input.keyFingerprint,
+    input.gpgHome,
   );
-  expect(sign).toHaveBeenCalledTimes(2);
+  expect(sign).toHaveBeenNthCalledWith(
+    2,
+    "/stage/metadata/provenance/image.json",
+    input.keyFingerprint,
+    input.gpgHome,
+  );
 });
