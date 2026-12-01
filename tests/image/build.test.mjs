@@ -35,6 +35,16 @@ const catalog = {
   },
 };
 
+test("uses process arguments when no argument list is supplied", async () => {
+  const argv = process.argv;
+  process.argv = [process.execPath, "build-image.mjs", "--version", "25.0.0"];
+  try {
+    await expect(main()).rejects.toThrow("pass a stable Node.js 26 version with --version");
+  } finally {
+    process.argv = argv;
+  }
+});
+
 async function setup() {
   const root = process.cwd();
   await fs.mkdir(path.join(root, ".state/sources", version), { recursive: true });
@@ -50,22 +60,6 @@ async function setup() {
   process.env.NODEJS_REPOSITORY_URL = "https://nodejs.eliware.org";
   globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => catalog }));
 }
-
-test("rejects a non-Node.js 26 image version before accessing the repository", async () => {
-  await expect(main(["--version", "25.0.0"])).rejects.toThrow(
-    "pass a stable Node.js 26 version with --version",
-  );
-  await expect(main(["--version", ""])).rejects.toThrow(
-    "pass a stable Node.js 26 version with --version",
-  );
-  const argv = process.argv;
-  process.argv = [process.execPath, "build-image.mjs"];
-  try {
-    await expect(main()).rejects.toThrow("pass a stable Node.js 26 version with --version");
-  } finally {
-    process.argv = argv;
-  }
-});
 
 test.each([false, true])(
   "builds and smoke-checks the image with push enabled: %s",

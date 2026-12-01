@@ -9,15 +9,11 @@ import buildImage from "./build-image.mjs";
 import publishImage from "./publication.mjs";
 import publishLatestImage from "./publish/latest.mjs";
 import verifyImageRuntime from "./runtime-check.mjs";
-import parseArguments from "../cli/arguments.mjs";
+import parseImageArguments from "./arguments.mjs";
 import resolveRepositoryUrl from "./repository-url.mjs";
 export default async function main(argv = process.argv.slice(2)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-  const args = parseArguments(argv, ["push", "defer-latest", "publish-latest"]);
-  const version = args.get("version");
-  const pushImage = args.has("push");
-  if (!/^26\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version || ""))
-    throw new Error("pass a stable Node.js 26 version with --version");
+  const { args, version, pushImage } = parseImageArguments(argv);
 
   const target = JSON.parse(await readFile(path.join(root, "build-config/target.json"), "utf8"));
   if (args.has("publish-latest")) {
