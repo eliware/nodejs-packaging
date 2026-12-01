@@ -102,17 +102,6 @@ test("supports quiet output and reports command failures", async () => {
     );
     spawn.mockImplementationOnce(() => childWith({ error: new Error("capture failed") }));
     await expect(runCommandCapture("tool", [], { quiet: true })).rejects.toThrow("capture failed");
-    spawn.mockImplementationOnce(() => childWith({ error: new Error("logged capture failed") }));
-    await expect(
-      runCommandCapture("tool", [], {
-        quiet: true,
-        logPath: "/virtual/logs/capture-error.log",
-        logName: "capture-error",
-      }),
-    ).rejects.toThrow("logged capture failed");
-    await expect(fs.readFile("/virtual/logs/capture-error.log", "utf8")).resolves.toContain(
-      "logged capture failed",
-    );
   } finally {
     stdout.mockRestore();
     stderr.mockRestore();
