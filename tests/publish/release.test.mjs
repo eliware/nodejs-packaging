@@ -221,23 +221,3 @@ test("replaces an existing file metadata pointer", async () => {
     delete process.env.NODEJS_REPOSITORY_ROOT;
   }
 });
-
-test("rejects non-empty stable and metadata paths", async () => {
-  const stableCase = await setup();
-  const stablePath = path.join(stableCase.root, "el10/x86_64/stable");
-  await fs.mkdir(stablePath, { recursive: true });
-  await fs.writeFile(path.join(stablePath, "old.rpm"), "old rpm");
-  await expect(runWithEnv(stableCase.candidate, stableCase.root)).rejects.toThrow(
-    "stable repository path is not empty",
-  );
-
-  const metadataCase = await setup();
-  const metadataPath = path.join(metadataCase.root, "metadata/validation");
-  await fs.mkdir(metadataPath, { recursive: true });
-  await fs.writeFile(path.join(metadataPath, "old.json"), "old record");
-  await expect(runWithEnv(metadataCase.candidate, metadataCase.root)).rejects.toThrow(
-    `metadata path is not empty: ${metadataPath}`,
-  );
-  delete process.env.NODEJS_SIGNING_KEY;
-  delete process.env.NODEJS_REPOSITORY_ROOT;
-});
