@@ -2,6 +2,8 @@ import writeRedactedCommandOutput from "./output.mjs";
 
 export default function createRedactedOutputHandlers(options) {
   const env = options.env || process.env;
+  const stdout = options.stdout || process.stdout;
+  const stderr = options.stderr || process.stderr;
   return {
     onStdout: () => {},
     onStderr: () => {},
@@ -13,16 +15,16 @@ export default function createRedactedOutputHandlers(options) {
         env,
       });
     },
-    onExit: async ({ stdout, stderr }) => {
+    onExit: async ({ stdout: commandStdout, stderr: commandStderr }) => {
       const safe = await writeRedactedCommandOutput({
         file: options.logPath,
         name: options.logName,
-        stdout,
-        stderr,
+        stdout: commandStdout,
+        stderr: commandStderr,
         env,
       });
-      process.stdout.write(safe.stdout);
-      process.stderr.write(safe.stderr);
+      stdout.write(safe.stdout);
+      stderr.write(safe.stderr);
       return "";
     },
   };
