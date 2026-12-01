@@ -20,5 +20,5 @@ export default function validateManifestEntry(root, entry) {
     path.relative(root, file) === ".."
   )
     throw new Error("generation manifest contains an invalid file entry");
-  return { relative, file, parentParts: relative.split(/[\\/]/).slice(0, -1) };
+  return { relative, file };
 }

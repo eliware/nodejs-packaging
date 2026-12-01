@@ -9,7 +9,6 @@ test("validates entry fields and returns a safe file path", () => {
   expect(validateManifestEntry(root, { path: "el10/node.rpm", sha256: hash, size: 4 })).toEqual({
     relative: "el10/node.rpm",
     file: path.resolve(root, "el10/node.rpm"),
-    parentParts: ["el10"],
   });
 });
 
