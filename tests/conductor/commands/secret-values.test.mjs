@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import findSecretValues from "../../../src/conductor/commands/secrets.mjs";
+import findSecretValues from "../../../src/conductor/commands/secret-values.mjs";
 
 test("finds secret environment values and ignores short or ordinary values", () => {
   expect(
