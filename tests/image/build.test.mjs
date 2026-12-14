@@ -177,7 +177,7 @@ test("uses the default repository path and can refresh latest without a local RP
     root: process.cwd(),
     version,
     repository: "ghcr.io/eliware/centos10-node26",
-    repositoryRoot,
+    repositoryRoot: path.resolve(repositoryRoot),
   });
   process.env.NODEJS_REPOSITORY_ROOT = path.join(process.cwd(), "test-repository");
 });
