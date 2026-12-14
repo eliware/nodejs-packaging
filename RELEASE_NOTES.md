@@ -1,19 +1,14 @@
 # Release Notes
 
-## 16.0.0 — 2026-12-01
+## 19.0.0 — 2026-12-14
 
 ### Changed
 
-- The package updates @eliware/common, @eliware/discord-webhook, and @eliware/test to version 16.0.0.
-- Wet conductor runs require the production repository endpoint and update GHCR `latest` after repository publication. No-op wet runs retry that tag update.
-- The conductor repairs incomplete image publication records and keeps unavailable catalog state when no release exists.
-- Image publication waits for build checks, records image metadata, and confirms that versioned and `latest` tags use the same digest.
-- Catalog validation checks embedded image records and timestamp formats. Release input records use private file permissions.
-- Downloads reject URLs with credentials or nonstandard ports.
-- Repository rollback checks the signed manifest inventory and every listed file hash. It rejects unsafe paths and symbolic-link directories.
-- Rollback commands reject failures for callers.
-- Stale lock recovery uses unique paths. It recovers malformed process identifiers and preserves locks with malformed JSON.
-- Command failures include captured standard output and error output. Command logs record a generic launch error and omit raw spawn error messages.
+- The package updates @eliware/common, @eliware/discord-webhook, and @eliware/test to version 19.0.0.
+- The package description and keywords match the approved repository metadata.
+- The conductor updates GHCR `latest` after repository publication and retries the update during a wet no-op run.
+- The conductor, release workflows, publication checks, rollback validation, and tests were refactored.
+- The local conductor checks stable Node.js 26 and CentOS Stream 10 inputs each day. It builds signed RPMs and runtime images when those inputs change.
 
 ## 15.2.0 — 2026-11-19
 

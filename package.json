@@ -1,20 +1,17 @@
 {
   "name": "@eliware/nodejs-packaging",
-  "version": "16.0.0",
+  "version": "19.0.0",
   "type": "module",
-  "description": "Reproducible Node.js package builds, signed repositories, runtime images, and release provenance.",
+  "description": "Builds and publishes signed RPM packages and runtime images for Node.js with release metadata and provenance.",
   "keywords": [
+    "centos-stream",
+    "container-image",
     "nodejs",
-    "rpm",
-    "dnf",
-    "centos",
-    "repository",
-    "packaging",
-    "debian",
-    "ubuntu",
-    "containers",
+    "package-build",
     "provenance",
-    "release-automation"
+    "release-automation",
+    "rpm",
+    "signing"
   ],
   "private": true,
   "main": "./bin/conductor.mjs",
@@ -51,11 +48,11 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/common": "^16.0.0",
-    "@eliware/discord-webhook": "^16.0.0"
+    "@eliware/common": "^19.0.0",
+    "@eliware/discord-webhook": "^19.0.0"
   },
   "devDependencies": {
-    "@eliware/test": "^16.0.0",
+    "@eliware/test": "^19.0.0",
     "ajv": "^8.20.0"
   },
   "jest": {

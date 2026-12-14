@@ -1,0 +1,9 @@
+coverage/
+artifacts/
+.state/
+dist/
+build/
+generated/
+test-results/
+tests/
+test-fixtures/

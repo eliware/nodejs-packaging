@@ -2,7 +2,7 @@
 
 ## @eliware/nodejs-packaging [![License](https://img.shields.io/github/license/eliware/nodejs-packaging)](https://github.com/eliware/nodejs-packaging/blob/main/LICENSE) [![CI](https://github.com/eliware/nodejs-packaging/actions/workflows/ci.yaml/badge.svg)](https://github.com/eliware/nodejs-packaging/actions/workflows/ci.yaml)
 
-Reproducible Node.js package builds, signed repositories, runtime images, and release provenance.
+Builds and publishes signed RPM packages and runtime images for Node.js with release metadata and provenance.
 
 ## Table of Contents
 
@@ -15,7 +15,6 @@ Reproducible Node.js package builds, signed repositories, runtime images, and re
 - [Troubleshooting](#troubleshooting)
 - [Security](#security)
 - [Configuration](#configuration)
-- [Operations](#operations)
 - [Support](#support)
 - [Links](#links)
 - [License](#license)
@@ -64,11 +63,6 @@ Keep signing keys, webhook URLs, and registry credentials outside Git. Keep repo
 ## Configuration
 
 Set runtime, signing, and Git values through the environment. Read [configuration details](docs/usage.md#install-and-configure) for names, defaults, and requirements.
-
-## Operations
-
-Install the files in `systemd/` and enable the daily timer. Run `npm run conductor -- --dry-run` to check inputs.
-Run `npm run conductor -- --wet-run` to publish a release when inputs changed. Read the [operations guide](docs/usage.md#run-the-conductor) for details.
 
 ## Support
 
