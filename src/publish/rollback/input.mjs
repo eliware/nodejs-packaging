@@ -12,6 +12,6 @@ export default function resolveRollbackInput(argv, env) {
     generation,
     keyFingerprint,
     gpgHome: path.resolve(env.NODEJS_GNUPGHOME || "/var/lib/eliware/nodejs-signing/gnupg"),
-    root: path.resolve(env.NODEJS_REPOSITORY_ROOT || "/eliware/nodejs-repository"),
+    root: path.resolve(env.NODEJS_REPOSITORY_ROOT || "/var/eliware/nodejs-repository"),
   };
 }

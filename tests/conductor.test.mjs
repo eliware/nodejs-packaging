@@ -37,7 +37,6 @@ function makeRuntime() {
     acquireLock: jest.fn(async () => true),
     releaseLock: jest.fn(),
     saveState: jest.fn(),
-    getJson: jest.fn(),
     getBaseImageDigest: jest.fn(),
     waitForPublishedRelease: jest.fn(),
     runNode: jest.fn(),
@@ -86,12 +85,11 @@ test("runs the dry-run plan without requiring a Discord webhook", async () => {
     await execute(["--dry-run"], {
       NODEJS_CONDUCTOR_STATE_ROOT: "/tmp/state/",
       NODEJS_REPOSITORY_ROOT: "/tmp/repository",
-      NODEJS_REPOSITORY_URL: "https://repo.example.test/",
     });
     expect(conductorRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
         stateRoot: path.resolve("/tmp/state"),
-        repositoryUrl: "https://repo.example.test",
+        repositoryRoot: path.resolve("/tmp/repository"),
         baseImage: "quay.io/centos/centos:stream10",
         commands,
       }),
@@ -116,7 +114,7 @@ test("uses defaults for a dry run that would build a release", async () => {
     await execute(["--dry-run"], {});
     expect(conductorRuntime).toHaveBeenCalledWith(
       expect.objectContaining({
-        repositoryUrl: "https://nodejs.eliware.org",
+        repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
         stateRoot: path.resolve("/var/lib/eliware/nodejs-packaging/conductor"),
       }),
     );
@@ -151,23 +149,12 @@ test("reports no updates during a wet run", async () => {
   expect(runtime.releaseLock).toHaveBeenCalled();
 });
 
-test("rejects wet runs that use a non-production repository endpoint", async () => {
+test("does not require the production HTTP service for wet runs", async () => {
   const runtime = reset();
   const error = jest.spyOn(console, "error").mockImplementation(() => {});
   try {
-    await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://repo.example.test" });
-    expect(runtime.runNode).not.toHaveBeenCalled();
-    expect(notifyConductor).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Node.js conductor preflight failed",
-        fields: expect.arrayContaining([
-          {
-            name: "Error",
-            value: "wet runs require the production Node.js service URL",
-          },
-        ]),
-      }),
-    );
+    await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "http://unavailable.example.test" });
+    expect(runtime.runNode).toHaveBeenCalled();
   } finally {
     error.mockRestore();
   }
@@ -203,7 +190,7 @@ test("keeps concurrent conductor invocations isolated", async () => {
     expect(wetRuntime.acquireLock).toHaveBeenCalledWith(wetLock);
     expect(dryRuntime.runNode).not.toHaveBeenCalled();
     expect(wetRuntime.runNode).toHaveBeenCalledWith("bin/commit-publish-repository.mjs", [], {
-      NODEJS_REPOSITORY_ROOT: path.resolve("/eliware/nodejs-repository"),
+      NODEJS_REPOSITORY_ROOT: path.resolve("/var/eliware/nodejs-repository"),
     });
     expect(dryRuntime.releaseLock).toHaveBeenCalledWith(dryLock);
     expect(wetRuntime.releaseLock).toHaveBeenCalledWith(wetLock);
@@ -229,7 +216,7 @@ test("runs the release workflow when updates exist", async () => {
         release: releasePlan.release,
         npmRelease: releasePlan.npmRelease,
         currentBaseDigest: "sha256:base",
-        repositoryRoot: path.resolve("/eliware/nodejs-repository"),
+        repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
         root: expect.any(String),
         runNode: runtime.runNode,
         runNodeCapture: runtime.runNodeCapture,
@@ -269,21 +256,14 @@ test("reports preflight failures and releases an acquired lock", async () => {
   }
 });
 
-test("reports insecure repository URLs and lock acquisition errors", async () => {
+test("ignores repository HTTP URLs and reports lock acquisition errors", async () => {
   const runtime = reset();
   const errorLog = jest.spyOn(console, "error").mockImplementation(() => {});
+  const outputLog = jest.spyOn(console, "log").mockImplementation(() => {});
   try {
     await execute(["--dry-run"], { NODEJS_REPOSITORY_URL: "http://repo.example.test" });
     expect(notifyConductor).not.toHaveBeenCalled();
     await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "http://repo.example.test" });
-    expect(notifyConductor).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "Node.js conductor preflight failed",
-        fields: expect.arrayContaining([
-          { name: "Error", value: "NODEJS_REPOSITORY_URL must use HTTPS" },
-        ]),
-      }),
-    );
     runtime.acquireLock.mockRejectedValueOnce(new Error("lock unavailable"));
     await execute(["--wet-run"], {});
     expect(notifyConductor).toHaveBeenCalledWith(
@@ -295,6 +275,7 @@ test("reports insecure repository URLs and lock acquisition errors", async () =>
     expect(runtime.releaseLock).toHaveBeenCalledTimes(2);
   } finally {
     errorLog.mockRestore();
+    outputLog.mockRestore();
     process.exitCode = 0;
   }
 });

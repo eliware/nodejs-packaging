@@ -4,7 +4,7 @@ import resolveSigningSettings from "../../../src/publish/settings/signing.mjs";
 
 test("resolves shared repository and signing defaults", () => {
   expect(resolveSigningSettings({ NODEJS_SIGNING_KEY: "A".repeat(40) })).toEqual({
-    repositoryRoot: path.resolve("/eliware/nodejs-repository"),
+    repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
     keyFingerprint: "A".repeat(40),
     gpgHome: path.resolve("/var/lib/eliware/nodejs-signing/gnupg"),
   });

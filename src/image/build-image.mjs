@@ -1,16 +1,20 @@
 import path from "node:path";
+import { writeFile } from "node:fs/promises";
 
 export default async function buildImage({
   runDocker,
   root,
   version,
   sourceInput,
-  repositoryBase,
+  rpmData,
+  publicKeyData,
   generationId,
   image,
   baseDigest,
   context,
 }) {
+  await writeFile(path.join(context, "eliware-node26.rpm"), rpmData);
+  await writeFile(path.join(context, "RPM-GPG-KEY-ELIWARE-NODEJS"), publicKeyData);
   return runDocker(
     [
       "build",
@@ -22,8 +26,6 @@ export default async function buildImage({
       `SOURCE_SHA256=${sourceInput.source.sha256}`,
       "--build-arg",
       `BASE_IMAGE_DIGEST=${baseDigest.slice(baseDigest.lastIndexOf("@") + 1)}`,
-      "--build-arg",
-      `NODEJS_REPOSITORY_URL=${repositoryBase}`,
       "--build-arg",
       `REPOSITORY_GENERATION=${generationId}`,
       "--tag",

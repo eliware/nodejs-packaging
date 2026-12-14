@@ -34,7 +34,10 @@ Publish `ghcr.io/eliware/centos10-node26` with the Node.js version tag and the `
 Point both tags to the same image digest. Update `latest` for each new stable Node.js 26 release.
 Build from `quay.io/centos/centos:stream10`.
 
-Install the matching signed RPM. Run a Node.js version check before the image push.
+Copy the matching signed RPM from the active local repository generation into the image build context.
+Verify its repository checksum, RPM signature, package name, version, and architecture before installation.
+Install that local RPM in the image. Do not use the production HTTP repository while building an image.
+Run a Node.js version check before the image push.
 
 Record the image tag, registry digest, source release, base image digest, validation result, and provenance path.
 
@@ -68,7 +71,12 @@ Build an RPM and image when Node.js or npm has a newer version.
 Use the published RPM when only the CentOS base digest changes.
 Skip RPM and image builds when all three inputs match the published release. During a wet no-op run, pull the recorded versioned image and update the GHCR `latest` tag.
 
-Run archive verification, RPM packaging, package checks, repository generation, signing, image builds, image checks, and publication on the packaging host.
+Run archive verification, RPM packaging, package checks, repository generation, signing, image builds,
+image checks, and publication on the packaging host. Use a local Git checkout of the repository at
+`/var/eliware/nodejs-repository`. Read release metadata and RPM inputs from that checkout, write
+image and run metadata there, then commit and push the complete repository update. Knit deploys the
+repository push to `dev`, which updates the Gluster-backed files served by the production HTTP server.
+The release and image build must work while that HTTP server is unavailable.
 
 ## Build logs
 

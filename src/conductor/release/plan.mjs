@@ -1,20 +1,23 @@
+import { readFile } from "node:fs/promises";
 import planRelease from "../plan.mjs";
 
 export default async function prepareReleasePlan({
-  repositoryUrl,
+  repositoryRoot,
   runId,
-  getJson,
   getBaseImageDigest,
   saveState,
   setStage,
   discoverNode,
   discoverNpm,
 }) {
-  const readiness = await getJson(`${repositoryUrl}/readyz`);
-  if (readiness.status !== "ready") throw new Error("Node.js repository service is not ready");
-  const catalog = await getJson(`${repositoryUrl}/metadata/catalog.json?run=${runId}`);
+  const catalog = JSON.parse(await readFile(`${repositoryRoot}/metadata/catalog.json`, "utf8"));
+  const pointer = JSON.parse(
+    await readFile(`${repositoryRoot}/metadata/active-generation.json`, "utf8"),
+  );
   if (catalog.metadata_version !== "0.1.0" || catalog.node_major !== 26)
-    throw new Error("published catalog does not match the Node.js 26 release contract");
+    throw new Error("local catalog does not match the Node.js 26 release contract");
+  if (catalog.active_generation !== pointer.generation)
+    throw new Error("local catalog and active generation pointer do not match");
 
   setStage("upstream-check");
   const [release, npmRelease, currentBaseDigest] = await Promise.all([

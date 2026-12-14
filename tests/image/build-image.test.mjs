@@ -1,20 +1,34 @@
 import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import buildImage from "../../src/image/build-image.mjs";
+import memoryFilesystemFixture from "../../test-fixtures/memory-fs.mjs";
 
-test("builds the versioned image with pinned release inputs", async () => {
+const { createMemoryFs } = memoryFilesystemFixture();
+const fs = createMemoryFs();
+jest.unstable_mockModule("node:fs/promises", () => fs);
+const { default: buildImage } = await import("../../src/image/build-image.mjs");
+
+test("builds the image with the local RPM and signing key in its context", async () => {
   const runDocker = jest.fn(async () => ({ status: 0 }));
+  const context = "/virtual/context";
+  const rpmData = Buffer.from("rpm");
+  const publicKeyData = Buffer.from("public key");
+  await fs.mkdir(context, { recursive: true });
   await buildImage({
     runDocker,
     root: "/virtual/project",
     version: "26.13.1",
     sourceInput: { source: { sha256: "a".repeat(64) } },
-    repositoryBase: "https://nodejs.example",
+    rpmData,
+    publicKeyData,
     generationId: "generation-1",
     image: "ghcr.io/eliware/nodejs:26.13.1",
     baseDigest: `quay.io/centos/centos@sha256:${"b".repeat(64)}`,
-    context: "/virtual/context",
+    context,
   });
+  expect(await fs.readFile(path.join(context, "eliware-node26.rpm"))).toEqual(rpmData);
+  expect(await fs.readFile(path.join(context, "RPM-GPG-KEY-ELIWARE-NODEJS"))).toEqual(
+    publicKeyData,
+  );
   expect(runDocker).toHaveBeenCalledWith(
     [
       "build",
@@ -27,12 +41,10 @@ test("builds the versioned image with pinned release inputs", async () => {
       "--build-arg",
       `BASE_IMAGE_DIGEST=sha256:${"b".repeat(64)}`,
       "--build-arg",
-      "NODEJS_REPOSITORY_URL=https://nodejs.example",
-      "--build-arg",
       "REPOSITORY_GENERATION=generation-1",
       "--tag",
       "ghcr.io/eliware/nodejs:26.13.1",
-      "/virtual/context",
+      context,
     ],
     { stdio: "inherit" },
   );

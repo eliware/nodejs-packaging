@@ -1,8 +1,9 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import loadPublishedRelease from "../repository/catalog.mjs";
+import loadLocalRelease from "../repository/local-release.mjs";
 import runDocker from "./docker.mjs";
 import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
@@ -11,22 +12,30 @@ import publishLatestImageCommand from "./publish/command.mjs";
 import verifyImageRuntime from "./runtime/check.mjs";
 import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
-import resolveRepositoryUrl from "./repository-url.mjs";
 export default async function main(argv = process.argv.slice(2)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const { args, version, pushImage } = parseImageArguments(argv);
 
   const target = JSON.parse(await readFile(path.join(root, "build-config/target.json"), "utf8"));
+  const repositoryRoot = path.resolve(
+    process.env.NODEJS_REPOSITORY_ROOT || "/var/eliware/nodejs-repository",
+  );
   if (args.has("publish-latest")) {
-    await publishLatestImageCommand({ root, version, repository: target.image });
+    await publishLatestImageCommand({ root, version, repository: target.image, repositoryRoot });
     return;
   }
 
-  const { repositoryBase, publishedRelease } = await loadPublishedRelease(
+  const { publishedRelease, generationId, rpmPath } = await loadLocalRelease(
+    repositoryRoot,
     version,
-    resolveRepositoryUrl(),
-    fetch,
   );
+  const [rpmData, publicKeyData] = await Promise.all([
+    readFile(rpmPath),
+    readFile(path.join(repositoryRoot, "keys/RPM-GPG-KEY-ELIWARE-NODEJS")),
+  ]);
+  const rpmSha256 = createHash("sha256").update(rpmData).digest("hex");
+  if (rpmSha256 !== publishedRelease.package.sha256)
+    throw new Error("local RPM checksum does not match the active repository catalog");
 
   const sourceInput = JSON.parse(
     await readFile(path.join(root, ".state/sources", version, "release-input.json"), "utf8"),
@@ -49,8 +58,9 @@ export default async function main(argv = process.argv.slice(2)) {
       root,
       version,
       sourceInput,
-      repositoryBase,
-      generationId: publishedRelease.generation_id,
+      rpmData,
+      publicKeyData,
+      generationId,
       image,
       baseDigest,
       context,

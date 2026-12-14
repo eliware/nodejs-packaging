@@ -1,14 +1,27 @@
 import { afterAll, expect, jest, test } from "@jest/globals";
-import prepareReleasePlan from "../../../src/conductor/release/plan.mjs";
+import path from "node:path";
+import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
+
+const { createMemoryFs } = memoryFilesystemFixture();
+const fs = createMemoryFs();
+jest.unstable_mockModule("node:fs/promises", () => fs);
+const { default: prepareReleasePlan } = await import("../../../src/conductor/release/plan.mjs");
 
 const consoleLog = jest.spyOn(console, "log").mockImplementation(() => {});
 afterAll(() => consoleLog.mockRestore());
 
-function createOptions(catalog) {
+async function createOptions(catalog) {
+  const repositoryRoot = "/virtual/release-plan";
+  await fs.mkdir(path.join(repositoryRoot, "metadata"), { recursive: true });
+  catalog.active_generation ??= "generation-1";
+  await fs.writeFile(path.join(repositoryRoot, "metadata/catalog.json"), JSON.stringify(catalog));
+  await fs.writeFile(
+    path.join(repositoryRoot, "metadata/active-generation.json"),
+    JSON.stringify({ generation: "generation-1" }),
+  );
   return {
-    repositoryUrl: "https://nodejs.eliware.org",
+    repositoryRoot,
     runId: "run-1",
-    getJson: jest.fn(async (url) => (url.endsWith("/readyz") ? { status: "ready" } : catalog)),
     getBaseImageDigest: jest.fn(async () => "base-sha256"),
     saveState: jest.fn(async () => {}),
     setStage: jest.fn(),
@@ -24,7 +37,7 @@ const stableRelease = {
 };
 
 test("plans the current stable release without a rebuild", async () => {
-  const options = createOptions({
+  const options = await createOptions({
     metadata_version: "0.1.0",
     node_major: 26,
     stable: { latest: stableRelease },
@@ -47,7 +60,7 @@ test("plans the current stable release without a rebuild", async () => {
 });
 
 test("uses release image metadata when the image catalog is absent", async () => {
-  const options = createOptions({
+  const options = await createOptions({
     metadata_version: "0.1.0",
     node_major: 26,
     stable: { latest: stableRelease },
@@ -56,23 +69,29 @@ test("uses release image metadata when the image catalog is absent", async () =>
   expect(result.plan.reason).toBe("no-updates");
 });
 
-test("rejects an unready service and incompatible catalog", async () => {
-  const unready = createOptions({});
-  unready.getJson.mockResolvedValueOnce({ status: "starting" });
-  await expect(prepareReleasePlan(unready)).rejects.toThrow("repository service is not ready");
-  const incompatible = createOptions({ metadata_version: "0.2.0", node_major: 26 });
+test("rejects an incompatible local catalog", async () => {
+  const incompatible = await createOptions({ metadata_version: "0.2.0", node_major: 26 });
   await expect(prepareReleasePlan(incompatible)).rejects.toThrow("does not match the Node.js 26");
 });
 
+test("rejects an active generation pointer that differs from the catalog", async () => {
+  const options = await createOptions({
+    metadata_version: "0.1.0",
+    node_major: 26,
+    active_generation: "different",
+  });
+  await expect(prepareReleasePlan(options)).rejects.toThrow("pointer do not match");
+});
+
 test("rejects an empty stable catalog when no RPM version exists", async () => {
-  const options = createOptions({ metadata_version: "0.1.0", node_major: 26 });
+  const options = await createOptions({ metadata_version: "0.1.0", node_major: 26 });
   options.discoverNode.mockResolvedValue({});
   options.discoverNpm.mockResolvedValue({ version: "12.2.3" });
   await expect(prepareReleasePlan(options)).rejects.toThrow("no Node.js RPM is published");
 });
 
 test("builds the RPM when npm is newer even without a published image record", async () => {
-  const options = createOptions({
+  const options = await createOptions({
     metadata_version: "0.1.0",
     node_major: 26,
     stable: { latest: { node_version: "26.13.1", npm: { version: "12.2.3" } } },

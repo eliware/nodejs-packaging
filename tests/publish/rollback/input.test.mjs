@@ -18,7 +18,7 @@ test("resolves rollback options and repository root", () => {
   });
   expect(
     resolveRollbackInput(["--generation", generation], { NODEJS_SIGNING_KEY: keyFingerprint }),
-  ).toMatchObject({ root: path.resolve("/eliware/nodejs-repository") });
+  ).toMatchObject({ root: path.resolve("/var/eliware/nodejs-repository") });
 });
 
 test("requires a trusted signing fingerprint", () => {

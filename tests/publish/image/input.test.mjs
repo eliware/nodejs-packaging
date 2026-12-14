@@ -38,7 +38,7 @@ test("loads validated publication inputs and active repository state", async () 
 
 test("uses the default repository root when no path is configured", async () => {
   const { recordPath } = await setupImagePublication();
-  const root = path.resolve("/eliware/nodejs-repository");
+  const root = path.resolve("/var/eliware/nodejs-repository");
   await fs.mkdir(path.join(root, "metadata"), { recursive: true });
   await fs.writeFile(
     path.join(root, "metadata/active-generation.json"),

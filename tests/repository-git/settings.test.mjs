@@ -8,7 +8,7 @@ test("resolves default and configured Git settings", () => {
     branch: expect.any(String),
   });
   expect(repositoryGitSettings({})).toEqual({
-    repositoryRoot: path.resolve("/eliware/nodejs-repository"),
+    repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
     remote: "origin",
     branch: "main",
     userName: "Eliware",

@@ -6,8 +6,7 @@ test("builds an isolated dry-run context with defaults", () => {
   const config = createConductorConfig(["--dry-run"], {}, "/workspace");
   expect(config).toEqual({
     root: "/workspace",
-    repositoryRoot: path.resolve("/eliware/nodejs-repository"),
-    repositoryUrl: "https://nodejs.eliware.org",
+    repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
     baseImage: "quay.io/centos/centos:stream10",
     dryRun: true,
     stateRoot: path.resolve("/var/lib/eliware/nodejs-packaging/conductor"),
@@ -26,7 +25,6 @@ test("uses configured wet-run paths and rejects unsupported modes", () => {
       ["--wet-run"],
       {
         NODEJS_REPOSITORY_ROOT: path.resolve("/srv/repository"),
-        NODEJS_REPOSITORY_URL: "https://repo.example.test/",
         NODEJS_CONDUCTOR_STATE_ROOT: path.resolve("/srv/workspace/conductor"),
       },
       "/workspace",
@@ -34,7 +32,6 @@ test("uses configured wet-run paths and rejects unsupported modes", () => {
   ).toEqual(
     expect.objectContaining({
       repositoryRoot: path.resolve("/srv/repository"),
-      repositoryUrl: "https://repo.example.test",
       stateRoot: path.resolve("/srv/workspace/conductor"),
       lockPath: path.resolve("/srv/workspace/conductor/lock"),
       dryRun: false,

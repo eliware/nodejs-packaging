@@ -10,7 +10,7 @@ test("composes runtime helpers and reports checkpoints", async () => {
   const runtime = conductorRuntime({
     root: "/workspace",
     stateRoot: "/state",
-    repositoryUrl: "https://nodejs.eliware.org",
+    repositoryRoot: "/repository",
     baseImage: "quay.io/centos/centos:stream10",
     runId: "run-1",
     notifyConductor,
@@ -32,7 +32,6 @@ test("composes runtime helpers and reports checkpoints", async () => {
     expect(runtime).toEqual(
       expect.objectContaining({
         acquireLock: expect.any(Function),
-        getJson: expect.any(Function),
         getBaseImageDigest: expect.any(Function),
         runNode: expect.any(Function),
         runNodeCapture: expect.any(Function),

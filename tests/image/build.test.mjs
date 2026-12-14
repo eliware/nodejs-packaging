@@ -1,4 +1,5 @@
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { expect, jest, test } from "@jest/globals";
 import memoryFilesystemFixture from "../../test-fixtures/memory-fs.mjs";
 import imageDockerFixture from "../../test-fixtures/image-docker.mjs";
@@ -6,8 +7,12 @@ import imageDockerFixture from "../../test-fixtures/image-docker.mjs";
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 const spawnSync = jest.fn();
+const publishLatestImageCommand = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync }));
+jest.unstable_mockModule("../../src/image/publish/command.mjs", () => ({
+  default: publishLatestImageCommand,
+}));
 const { default: main } = await import("../../src/image/build.mjs");
 
 const version = "26.13.1";
@@ -28,11 +33,16 @@ const catalog = {
   stable: {
     latest: {
       node_version: version,
-      package: { name: "eliware-node26", sha256: rpmSha },
+      package: {
+        name: "eliware-node26",
+        sha256: rpmSha,
+        path: "el10/x86_64/stable/node26.rpm",
+      },
       npm: { version: "12.2.3" },
       generation_id: "generation-1",
     },
   },
+  active_generation: "generation-1",
 };
 
 test("uses process arguments when no argument list is supplied", async () => {
@@ -45,7 +55,7 @@ test("uses process arguments when no argument list is supplied", async () => {
   }
 });
 
-async function setup() {
+async function setup(repositoryRoot = path.join(process.cwd(), "test-repository")) {
   const root = process.cwd();
   await fs.mkdir(path.join(root, ".state/sources", version), { recursive: true });
   await fs.mkdir(path.join(root, "build-config"), { recursive: true });
@@ -57,8 +67,22 @@ async function setup() {
     path.join(root, "build-config/target.json"),
     JSON.stringify({ image: "ghcr.io/eliware/centos10-node26" }),
   );
-  process.env.NODEJS_REPOSITORY_URL = "https://nodejs.eliware.org";
-  globalThis.fetch = jest.fn(async () => ({ ok: true, json: async () => catalog }));
+  await fs.mkdir(path.join(repositoryRoot, "metadata"), { recursive: true });
+  await fs.mkdir(path.join(repositoryRoot, "keys"), { recursive: true });
+  await fs.mkdir(path.join(repositoryRoot, "el10/x86_64/stable"), { recursive: true });
+  const rpmData = Buffer.from("rpm");
+  catalog.stable.latest.package.sha256 = createHash("sha256").update(rpmData).digest("hex");
+  await fs.writeFile(path.join(repositoryRoot, "metadata/catalog.json"), JSON.stringify(catalog));
+  await fs.writeFile(
+    path.join(repositoryRoot, "metadata/active-generation.json"),
+    JSON.stringify({ generation: "generation-1" }),
+  );
+  await fs.writeFile(path.join(repositoryRoot, catalog.stable.latest.package.path), rpmData);
+  await fs.writeFile(
+    path.join(repositoryRoot, "keys/RPM-GPG-KEY-ELIWARE-NODEJS"),
+    Buffer.from("public key"),
+  );
+  process.env.NODEJS_REPOSITORY_ROOT = repositoryRoot;
 }
 
 test.each([false, true])(
@@ -68,7 +92,7 @@ test.each([false, true])(
     successfulDocker();
     const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
     try {
-      await main(["--version", version, ...(push ? ["--push"] : [])]);
+      await main(["--version", version, "--base-digest", baseDigest, ...(push ? ["--push"] : [])]);
       const record = JSON.parse(
         await fs.readFile(
           path.join(process.cwd(), "artifacts/images", version, "image.json"),
@@ -120,7 +144,7 @@ test.each([false, true])(
       }
     } finally {
       output.mockRestore();
-      delete process.env.NODEJS_REPOSITORY_URL;
+      delete process.env.NODEJS_REPOSITORY_ROOT;
     }
   },
 );
@@ -140,7 +164,50 @@ test("rejects a changed base image and a Docker build failure", async () => {
         : { status: 0, stdout: "", stderr: "" },
   );
   await expect(main(["--version", version])).rejects.toThrow("docker build exited with status 1");
-  delete process.env.NODEJS_REPOSITORY_URL;
+  delete process.env.NODEJS_REPOSITORY_ROOT;
+});
+
+test("uses the default repository path and can refresh latest without a local RPM", async () => {
+  const repositoryRoot = "/var/eliware/nodejs-repository";
+  await setup(repositoryRoot);
+  delete process.env.NODEJS_REPOSITORY_ROOT;
+  successfulDocker();
+  await main(["--version", version, "--publish-latest"]);
+  expect(publishLatestImageCommand).toHaveBeenCalledWith({
+    root: process.cwd(),
+    version,
+    repository: "ghcr.io/eliware/centos10-node26",
+    repositoryRoot,
+  });
+  process.env.NODEJS_REPOSITORY_ROOT = path.join(process.cwd(), "test-repository");
+});
+
+test("builds from the default local repository path when no override is set", async () => {
+  const repositoryRoot = "/var/eliware/nodejs-repository";
+  await setup(repositoryRoot);
+  delete process.env.NODEJS_REPOSITORY_ROOT;
+  successfulDocker();
+  const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  try {
+    await main(["--version", version]);
+  } finally {
+    output.mockRestore();
+    process.env.NODEJS_REPOSITORY_ROOT = path.join(process.cwd(), "test-repository");
+  }
+});
+
+test("rejects an RPM whose checksum differs from the active local catalog", async () => {
+  await setup();
+  successfulDocker();
+  catalog.stable.latest.package.sha256 = "f".repeat(64);
+  await fs.writeFile(
+    path.join(process.env.NODEJS_REPOSITORY_ROOT, "metadata/catalog.json"),
+    JSON.stringify(catalog),
+  );
+  await expect(main(["--version", version])).rejects.toThrow(
+    "local RPM checksum does not match the active repository catalog",
+  );
+  delete process.env.NODEJS_REPOSITORY_ROOT;
 });
 
 test("reports Docker pull, digest, build, and runtime smoke-check failures", async () => {
@@ -155,7 +222,7 @@ test("reports Docker pull, digest, build, and runtime smoke-check failures", asy
   await setup();
   dockerScenario({ build: { error: new Error("builder missing") } });
   await expect(main(["--version", version])).rejects.toThrow("builder missing");
-  delete process.env.NODEJS_REPOSITORY_URL;
+  delete process.env.NODEJS_REPOSITORY_ROOT;
 });
 
 test("reports registry push errors, failures, and missing digests", async () => {
@@ -189,7 +256,7 @@ test("reports registry push errors, failures, and missing digests", async () => 
   } finally {
     stdout.mockRestore();
     stderr.mockRestore();
-    delete process.env.NODEJS_REPOSITORY_URL;
+    delete process.env.NODEJS_REPOSITORY_ROOT;
   }
 });
 test("reports latest tagging failures and digest mismatches", async () => {
@@ -208,6 +275,6 @@ test("reports latest tagging failures and digest mismatches", async () => {
     ],
   });
   await expect(main(["--version", version, "--push"])).rejects.toThrow(/latest image digest/);
-  delete process.env.NODEJS_REPOSITORY_URL;
+  delete process.env.NODEJS_REPOSITORY_ROOT;
   output.mockRestore();
 });

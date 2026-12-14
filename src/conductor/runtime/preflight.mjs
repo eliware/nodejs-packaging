@@ -1,7 +1,4 @@
-import validateConductorRepositoryUrl from "./repository-url.mjs";
-
-export default function validateConductorPreflight({ repositoryUrl, dryRun, hasDiscordWebhook }) {
+export default async function validateConductorPreflight({ dryRun, hasDiscordWebhook }) {
   if (!dryRun && !hasDiscordWebhook())
     throw new Error("DISCORD_WEBHOOK is not configured in the conductor environment");
-  validateConductorRepositoryUrl(repositoryUrl, dryRun);
 }

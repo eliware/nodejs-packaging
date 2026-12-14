@@ -11,7 +11,6 @@ import validateConductorPreflight from "./conductor/runtime/preflight.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
-  repositoryUrl,
   baseImage,
   dryRun,
   stateRoot,
@@ -24,23 +23,22 @@ export default async function runConductor({
   const runtime = conductorRuntime({
     root,
     stateRoot,
-    repositoryUrl,
+    repositoryRoot,
     baseImage,
     runId,
     notifyConductor,
     commands,
   });
-  const { checkpoint, acquireLock, releaseLock, saveState, getJson } = runtime;
+  const { checkpoint, acquireLock, releaseLock, saveState } = runtime;
   const { getBaseImageDigest, waitForPublishedRelease, runNode, runNodeCapture } = runtime;
   await runConductorBoundary({
     run: async () => {
       lockHeld = await acquireLock(lockPath);
-      validateConductorPreflight({ repositoryUrl, dryRun, hasDiscordWebhook });
+      await validateConductorPreflight({ dryRun, hasDiscordWebhook });
       const { release, npmRelease, currentBaseDigest, plan, nodeVersion } =
         await prepareReleasePlan({
-          repositoryUrl,
+          repositoryRoot,
           runId,
-          getJson,
           getBaseImageDigest,
           saveState,
           setStage: (value) => {

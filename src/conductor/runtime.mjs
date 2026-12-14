@@ -5,7 +5,7 @@ import conductorCommands from "./runtime/commands.mjs";
 export default function conductorRuntime({
   root,
   stateRoot,
-  repositoryUrl,
+  repositoryRoot,
   baseImage,
   runId,
   notifyConductor,
@@ -24,7 +24,7 @@ export default function conductorRuntime({
   return {
     ...conductorState({ stateRoot, runId }),
     ...conductorRepository({
-      repositoryUrl,
+      repositoryRoot,
       baseImage,
       runCommand: commands.runCommand,
       runCommandCapture: commands.runCommandCapture,

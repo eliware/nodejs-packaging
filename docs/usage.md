@@ -9,7 +9,8 @@ Run the pipeline on a CentOS Stream 10 x86_64 host. Install Node.js 26 or later 
 Install Docker, GnuPG, RPM build tools, `createrepo_c`, and Google Chrome.
 
 The pipeline packages the official Node.js Linux x64 binary archive. It does not compile Node.js from source.
-The packaging host needs network access to Node.js, npm, CentOS, and the configured repository application.
+The packaging host needs network access to Node.js, npm, CentOS, GHCR, and GitHub for repository pushes.
+Knit deploys repository pushes to `dev`. Image builds use only the local repository checkout.
 
 ## Development and validation
 
@@ -28,8 +29,7 @@ Set these environment variables when their defaults do not match the host:
 
 | Variable                           | Default                                       | Requirement and use                                                           |
 | ---------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
-| `NODEJS_REPOSITORY_URL`            | `https://nodejs.eliware.org`                  | Optional. Use the HTTPS root of the repository application.                   |
-| `NODEJS_REPOSITORY_ROOT`           | `/eliware/nodejs-repository`                  | Optional. Set the local repository data path.                                 |
+| `NODEJS_REPOSITORY_ROOT`           | `/var/eliware/nodejs-repository`              | Optional. Set the local repository Git checkout path.                         |
 | `NODEJS_SIGNING_KEY`               | None                                          | Required for publication. Set the 40-character signing key fingerprint.       |
 | `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.           |
 | `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                         |
@@ -124,10 +124,10 @@ npm run release:repository -- --version 26.x.y
 Pass `--rpm-dir PATH` to select the RPM record directory. Pass `--output PATH` to select the candidate output path.
 The default candidate path is under `artifacts/repositories/`.
 
-Publish the candidate to the mounted repository:
+Publish the candidate to the local repository checkout:
 
 ```sh
-npm run release:publish -- --version 26.x.y --candidate PATH --repository /eliware/nodejs-repository
+npm run release:publish -- --version 26.x.y --candidate PATH --repository /var/eliware/nodejs-repository
 ```
 
 Set `NODEJS_SIGNING_KEY` and, when needed, `NODEJS_GNUPGHOME` before publication.
@@ -135,6 +135,7 @@ The publisher signs the RPM, repository metadata, release manifest, and provenan
 It activates a complete immutable generation after validation.
 
 Commit and push changed repository data with the standalone launcher `node bin/commit-publish-repository.mjs`.
+On the packaging VM, a push triggers Knit to deploy changes to `dev` and its Gluster-backed production repository files.
 
 ## Install the RPM
 
@@ -187,11 +188,12 @@ Use this image in a Dockerfile with `FROM ghcr.io/eliware/centos10-node26:latest
 
 ## Build the runtime image
 
-Set `NODEJS_REPOSITORY_URL` to the HTTPS root for the Node.js HTTP application.
-Build and smoke-check the local image:
+Build and smoke-check the local image from the active local repository generation. The matching RPM
+is copied into the image build context, checked against the catalog checksum and signing key, and
+installed directly. The build does not contact the production repository HTTP server.
 
 ```sh
-NODEJS_REPOSITORY_URL=https://nodejs.eliware.org npm run release:image -- --version 26.x.y
+npm run release:image -- --version 26.x.y
 ```
 
 Add `--push` to publish the versioned image and update the `latest` tag in GHCR. The build checks
@@ -212,7 +214,7 @@ The RPM record is written to `artifacts/rpms/<version>/`. Repository candidates 
 
 ## Troubleshooting
 
-Check network access to `nodejs.org`, npm, and the repository application when discovery or downloads fail.
+Check network access to `nodejs.org`, npm, and the container registry when discovery, downloads, or image publication fail.
 Check the configured GnuPG home, private key, and fingerprint when signing fails.
 Check Docker access and GHCR login when an image build or push fails.
 Check the systemd environment file and webhook value when a wet conductor run fails during preflight.
