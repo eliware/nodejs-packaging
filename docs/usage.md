@@ -65,8 +65,14 @@ The wet run requires a Discord webhook and starts release work when an input cha
 The conductor builds an RPM and image when Node.js or npm changes. It reuses the published RPM when only the base image changes.
 It skips RPM and image builds when all three inputs match the published release.
 After it pushes a new repository generation, the conductor updates the GHCR `latest` tag.
-When a wet run finds no release changes, it pulls the recorded versioned image and updates `latest`.
+
+When a wet run finds no release changes, it reads the passed image record from the local catalog.
+It pulls the recorded versioned image and updates `latest` to the recorded digest.
 If the update fails after a repository push, a later wet no-op run retries it.
+
+The repository sync checks only publication paths: `.generations/`, `el10/`, `keys/`,
+`metadata/`, and `nodejs26.repo`. It skips the commit when those paths have no changes.
+The sync pushes the configured branch so Knit can deploy the changes.
 
 It sends Discord messages after passed checkpoints and after the release finishes.
 

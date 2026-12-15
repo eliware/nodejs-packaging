@@ -1,18 +1,19 @@
 # Release Notes
 
-## 19.0.0 — 2026-12-14
+## 19.0.0 — 2026-12-15
 
 ### Changed
 
 - The package updates @eliware/common, @eliware/discord-webhook, and @eliware/test to version 19.0.0.
 - The package description and keywords match the approved repository metadata.
-- The conductor updates GHCR `latest` after repository publication and retries the update during a wet no-op run.
-- The conductor, release workflows, publication checks, rollback validation, and tests were refactored.
-- The local conductor checks stable Node.js 26 and CentOS Stream 10 inputs each day. It builds signed RPMs and runtime images when those inputs change.
-- Image builds install the checksummed, signed RPM from the local repository checkout without contacting the production HTTP repository.
-- The conductor reads release metadata locally and pushes the completed release update for Knit deployment to `dev`.
-- The default repository checkout path is `/var/eliware/nodejs-repository` for the dedicated packaging VM.
-- Wet no-op runs read the published image digest from the local repository catalog, so they do not require previous image artifacts on the packaging VM.
+- The conductor checks stable Node.js 26, npm, and the CentOS Stream 10 base image each day. It builds signed RPMs and runtime images when an input changes.
+- The conductor verifies the local catalog entry and active generation before it reads release data or builds an image.
+- Image builds verify the local RPM checksum, signature, package name, version, and architecture. They do not contact the production HTTP repository.
+- The packaging VM stores repository data in `/var/eliware/nodejs-repository`. A Git push deploys the completed data to `dev` through Knit.
+- The repository sync commits only publication paths and skips empty publication commits. It also pushes the configured branch.
+- Wet no-op runs read the passed image record from the local catalog. They pull its versioned image, update GHCR `latest`, and check that both tags use the recorded digest.
+- RPM repository generations include signed metadata, manifests, provenance, and validation records. Rollback checks every manifest file hash and rejects unsafe paths.
+- The conductor sends Discord checkpoint messages and release summaries. It requires a configured webhook during wet runs.
 
 ## 15.2.0 — 2026-11-19
 
