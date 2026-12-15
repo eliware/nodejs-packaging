@@ -21,12 +21,13 @@ export default function commitAndPushRepository({
       throw new Error(`git ${args[0]} failed: ${result.stderr || result.stdout}`);
     return result;
   };
-  const status = runGit(["status", "--porcelain=v1"]);
+  const paths = [".generations", "el10", "keys", "metadata", "nodejs26.repo"];
+  const status = runGit(["status", "--porcelain=v1", "--", ...paths]);
   let commitOutput = "";
   if (!status.stdout.trim()) {
-    console.log("[repo-git] repository is clean. Nothing to commit.");
+    console.log("[repo-git] no repository publication changes. Nothing to commit.");
   } else {
-    runGit(["add", "--all", "--", ".generations", "el10", "keys", "metadata", "nodejs26.repo"]);
+    runGit(["add", "--all", "--", ...paths]);
     const commit = runGit([
       "-c",
       `user.name=${userName}`,
@@ -35,6 +36,9 @@ export default function commitAndPushRepository({
       "commit",
       "-m",
       `Publish Node.js repository generation ${generation}`,
+      "--only",
+      "--",
+      ...paths,
     ]);
     commitOutput = commit.stdout;
   }

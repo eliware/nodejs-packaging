@@ -25,7 +25,16 @@ test("pushes a clean repository without creating a commit", () => {
     expect(run).toHaveBeenNthCalledWith(
       1,
       "git",
-      ["status", "--porcelain=v1"],
+      [
+        "status",
+        "--porcelain=v1",
+        "--",
+        ".generations",
+        "el10",
+        "keys",
+        "metadata",
+        "nodejs26.repo",
+      ],
       expect.objectContaining({ cwd: "/virtual/repository" }),
     );
     expect(run).toHaveBeenNthCalledWith(
@@ -34,7 +43,9 @@ test("pushes a clean repository without creating a commit", () => {
       ["push", "origin", "main:main"],
       expect.any(Object),
     );
-    expect(log).toHaveBeenCalledWith("[repo-git] repository is clean. Nothing to commit.");
+    expect(log).toHaveBeenCalledWith(
+      "[repo-git] no repository publication changes. Nothing to commit.",
+    );
   } finally {
     log.mockRestore();
   }
@@ -68,6 +79,13 @@ test("commits allowed repository paths and pushes the configured branch", () => 
         "commit",
         "-m",
         "Publish Node.js repository generation generation-1",
+        "--only",
+        "--",
+        ".generations",
+        "el10",
+        "keys",
+        "metadata",
+        "nodejs26.repo",
       ],
       expect.any(Object),
     );
@@ -85,6 +103,46 @@ test("commits allowed repository paths and pushes the configured branch", () => 
   }
 });
 
+test("pushes when only unrelated repository files are dirty", () => {
+  const run = jest
+    .fn()
+    .mockReturnValueOnce({ status: 0, stdout: "", stderr: "" })
+    .mockReturnValueOnce({ status: 0, stdout: "push output", stderr: "" });
+  const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const log = jest.spyOn(console, "log").mockImplementation(() => {});
+  try {
+    commitAndPushRepository(input({ run }));
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenNthCalledWith(
+      1,
+      "git",
+      [
+        "status",
+        "--porcelain=v1",
+        "--",
+        ".generations",
+        "el10",
+        "keys",
+        "metadata",
+        "nodejs26.repo",
+      ],
+      expect.any(Object),
+    );
+    expect(run).toHaveBeenNthCalledWith(
+      2,
+      "git",
+      ["push", "origin", "main:main"],
+      expect.any(Object),
+    );
+    expect(log).toHaveBeenCalledWith(
+      "[repo-git] no repository publication changes. Nothing to commit.",
+    );
+  } finally {
+    stdout.mockRestore();
+    log.mockRestore();
+  }
+});
+
 test("uses the Git process runner by default", () => {
   spawnSync.mockReturnValue({ status: 0, stdout: "", stderr: "" });
   const log = jest.spyOn(console, "log").mockImplementation(() => {});
@@ -93,7 +151,16 @@ test("uses the Git process runner by default", () => {
     expect(spawnSync).toHaveBeenNthCalledWith(
       1,
       "git",
-      ["status", "--porcelain=v1"],
+      [
+        "status",
+        "--porcelain=v1",
+        "--",
+        ".generations",
+        "el10",
+        "keys",
+        "metadata",
+        "nodejs26.repo",
+      ],
       expect.objectContaining({ cwd: "/virtual/repository" }),
     );
     expect(spawnSync).toHaveBeenNthCalledWith(
