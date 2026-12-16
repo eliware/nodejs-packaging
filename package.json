@@ -1,6 +1,6 @@
 {
   "name": "@eliware/nodejs-packaging",
-  "version": "19.0.0",
+  "version": "19.0.1",
   "type": "module",
   "description": "Builds and publishes signed RPM packages and runtime images for Node.js with release metadata and provenance.",
   "keywords": [

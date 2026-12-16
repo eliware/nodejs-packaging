@@ -8,6 +8,10 @@ const hasDiscordWebhook = jest.fn();
 const notifyConductor = jest.fn();
 const generateReleaseReport = jest.fn();
 const runRelease = jest.fn();
+const deliverNotice = jest.fn();
+jest.unstable_mockModule("../src/conductor/publication-notice.mjs", () => ({
+  default: () => ({ deliver: deliverNotice }),
+}));
 const conductorRuntime = jest.fn();
 const commands = { run: jest.fn() };
 jest.unstable_mockModule("../src/discover/release.mjs", () => ({
@@ -147,6 +151,7 @@ test("reports no updates during a wet run", async () => {
     "--publish-latest",
   ]);
   expect(runtime.releaseLock).toHaveBeenCalled();
+  expect(deliverNotice).toHaveBeenCalledWith(expect.any(String), "26.13.1");
 });
 
 test("does not require the production HTTP service for wet runs", async () => {
@@ -200,7 +205,13 @@ test("keeps concurrent conductor invocations isolated", async () => {
 });
 test("runs the release workflow when updates exist", async () => {
   const runtime = reset();
-  const releasePlan = plan({ plan: { noOp: false, buildRpm: true, buildImage: false } });
+  const releasePlan = plan({
+    catalog: {
+      stable: { latest: { node_version: "26.13.1" } },
+      images: [{ node_version: "26.13.1", digest: "previous" }],
+    },
+    plan: { noOp: false, buildRpm: true, buildImage: false },
+  });
   prepareReleasePlan.mockImplementation(async ({ setStage }) => {
     setStage("build-rpm");
     return releasePlan;
@@ -212,6 +223,7 @@ test("runs the release workflow when updates exist", async () => {
     expect(runRelease).toHaveBeenCalledWith(
       expect.objectContaining({
         plan: releasePlan.plan,
+        previousImageDigest: "previous",
         nodeVersion: "26.13.1",
         release: releasePlan.release,
         npmRelease: releasePlan.npmRelease,

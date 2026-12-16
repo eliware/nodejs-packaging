@@ -76,6 +76,15 @@ The sync pushes the configured branch so Knit can deploy the changes.
 
 It sends Discord messages after passed checkpoints and after the release finishes.
 
+The optional publication notice uses `NODEJS_PUBLICATION_QUEUE_REPO` to select a private GitHub repository.
+The conductor requires existing GitHub CLI access to that repository. The scheduled task needs access under its own account.
+
+The conductor records pending notices under its state directory after publication passes.
+It retries pending notices after later runs pass.
+It checks existing issues for the digest before creating a notice.
+Without a valid previous digest, it establishes a baseline without sending a notice.
+Keep the route unset until the host owner approves activation.
+
 The systemd timer starts daily at 13:00 UTC. This is 8:00 AM Eastern Standard Time and 9:00 AM Eastern Daylight Time.
 The unit runs a dry-run preflight before the wet run.
 

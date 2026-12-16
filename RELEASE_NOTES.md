@@ -1,5 +1,11 @@
 # Release Notes
 
+## 19.0.1 — 2026-12-16
+
+### Changed
+
+- The conductor can send private notices for new verified image digests after publication passes. It retains failed notices for retry and checks for duplicates.
+
 ## 19.0.0 — 2026-12-15
 
 ### Changed
