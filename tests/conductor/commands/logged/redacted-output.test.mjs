@@ -4,8 +4,8 @@ const { default: createRedactedOutputHandlers } =
 
 test("composes stream and redacted output callbacks", () => {
   const handlers = createRedactedOutputHandlers({ logPath: "/virtual/logs/default.log" });
-  expect(handlers.onStdout).toBeInstanceOf(Function);
-  expect(handlers.onStderr).toBeInstanceOf(Function);
+  expect(handlers.onStdout).toBeUndefined();
+  expect(handlers.onStderr).toBeUndefined();
   expect(handlers.onError).toBeInstanceOf(Function);
   expect(handlers.onExit).toBeInstanceOf(Function);
 });

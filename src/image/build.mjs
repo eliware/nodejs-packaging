@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import loadLocalRelease from "../repository/local-release.mjs";
+import resolveSourceDirectory from "../prepare/source-path.mjs";
 import runDocker from "./docker.mjs";
 import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
@@ -38,7 +39,14 @@ export default async function main(argv = process.argv.slice(2)) {
     throw new Error("local RPM checksum does not match the active repository catalog");
 
   const sourceInput = JSON.parse(
-    await readFile(path.join(root, ".state/sources", version, "release-input.json"), "utf8"),
+    await readFile(
+      path.join(
+        resolveSourceDirectory(root, process.env.NODEJS_SOURCE_DIR),
+        version,
+        "release-input.json",
+      ),
+      "utf8",
+    ),
   );
   const image = `${target.image}:${version}`;
   const baseImage = "quay.io/centos/centos:stream10";

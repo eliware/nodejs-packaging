@@ -6,8 +6,6 @@ export default function createRedactedOutputHandlers(options) {
   const stderr = options.stderr || process.stderr;
   const streamOutput = createStreamOutput({ always: true, stdout, stderr });
   return {
-    onStdout: streamOutput.onStdout,
-    onStderr: streamOutput.onStderr,
     ...createRedactedOutputCallbacks(options, streamOutput),
   };
 }

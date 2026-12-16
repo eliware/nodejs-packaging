@@ -56,7 +56,8 @@ export default async function main(argv = process.argv.slice(2)) {
     writeReleaseResult({ generationId, repositoryRoot, rpmSha256, keyFingerprint });
   } catch (error) {
     await rm(stagingRoot, { recursive: true, force: true });
-    if (!activated) await rm(finalRoot, { recursive: true, force: true });
+    if (!activated && !(error instanceof AggregateError))
+      await rm(finalRoot, { recursive: true, force: true });
     throw error;
   }
 }

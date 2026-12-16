@@ -221,3 +221,24 @@ test("replaces an existing file metadata pointer", async () => {
     delete process.env.NODEJS_REPOSITORY_ROOT;
   }
 });
+
+test("preserves a generation when activation rollback fails", async () => {
+  const { candidate, root, generation } = await setup();
+  const stable = path.join(root, "el10/x86_64/stable");
+  await fs.mkdir(path.dirname(stable), { recursive: true });
+  await fs.symlink("old-generation", stable);
+  const replace = files.replacePointer;
+  files.replacePointer = async () => {
+    throw new Error("pointer unavailable");
+  };
+  try {
+    await expect(runWithEnv(candidate, root)).rejects.toThrow(
+      "generation activation rollback failed",
+    );
+    await expect(fs.stat(path.join(root, ".generations", generation))).resolves.toBeDefined();
+  } finally {
+    files.replacePointer = replace;
+    delete process.env.NODEJS_SIGNING_KEY;
+    delete process.env.NODEJS_REPOSITORY_ROOT;
+  }
+});

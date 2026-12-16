@@ -94,3 +94,26 @@ test("uses default paths and rejects unsupported release versions", async () => 
     write.mockRestore();
   }
 });
+
+test("reads the source record from the configured cache", async () => {
+  const cache = path.resolve("/virtual/source-cache");
+  const previous = process.env.NODEJS_SOURCE_DIR;
+  process.env.NODEJS_SOURCE_DIR = cache;
+  const packageDir = path.resolve("/virtual/rpm-input");
+  const write = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  try {
+    const { version } = await prepareInputs(packageDir);
+    const source = await fs.readFile(
+      path.join(process.cwd(), ".state/sources", version, "release-input.json"),
+      "utf8",
+    );
+    await fs.mkdir(path.join(cache, version), { recursive: true });
+    await fs.writeFile(path.join(cache, version, "release-input.json"), source);
+    await main(["--version", version, "--rpm-dir", packageDir]);
+    expect(generateCandidate).toHaveBeenCalled();
+  } finally {
+    write.mockRestore();
+    if (previous === undefined) delete process.env.NODEJS_SOURCE_DIR;
+    else process.env.NODEJS_SOURCE_DIR = previous;
+  }
+});

@@ -3,6 +3,7 @@ import path from "node:path";
 import generateCandidate from "./generate/candidate.mjs";
 import parseArguments from "./cli/arguments.mjs";
 import { fileURLToPath } from "node:url";
+import resolveSourceDirectory from "./prepare/source-path.mjs";
 
 export default async function main(argv = process.argv.slice(2)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -16,7 +17,14 @@ export default async function main(argv = process.argv.slice(2)) {
   );
   const rpmRecord = JSON.parse(await readFile(path.join(packageDir, "package.json"), "utf8"));
   const sourceInput = JSON.parse(
-    await readFile(path.join(root, ".state/sources", version, "release-input.json"), "utf8"),
+    await readFile(
+      path.join(
+        resolveSourceDirectory(root, process.env.NODEJS_SOURCE_DIR),
+        version,
+        "release-input.json",
+      ),
+      "utf8",
+    ),
   );
   if (rpmRecord.name !== "eliware-node26" || rpmRecord.version !== version)
     throw new Error("RPM record does not match the requested Node.js version");

@@ -3,6 +3,7 @@ import path from "node:path";
 import generateFilesModule from "../generate/files.mjs";
 import parseArguments from "../cli/arguments.mjs";
 import validateRpmBuildHost from "./build-host.mjs";
+import resolveSourceDirectory from "../prepare/source-path.mjs";
 
 const { hashFile: defaultHashFile } = generateFilesModule();
 
@@ -15,7 +16,11 @@ export default async function loadRpmInput(argv, dependencies = {}) {
   const root = dependencies.root || process.cwd();
   const releaseInput = path.resolve(
     releaseInputArgument ||
-      path.join(root, ".state/sources", versionArgument, "release-input.json"),
+      path.join(
+        resolveSourceDirectory(root, process.env.NODEJS_SOURCE_DIR),
+        versionArgument,
+        "release-input.json",
+      ),
   );
   const read = dependencies.readFile || readFile;
   const input = JSON.parse(await read(releaseInput, "utf8"));
