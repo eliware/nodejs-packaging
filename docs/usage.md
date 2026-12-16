@@ -45,9 +45,13 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_CONDUCTOR_RUN_ID`          | Set by the conductor                          | Internal. Identifies the active run and its published logs.                   |
 | `NODEJS_CONDUCTOR_SERVICE`         | Unset                                         | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`. |
 
-The systemd unit sets repository, signing, state, and Chrome values in its unit file.
-The unit reads webhook values from `/etc/eliware/nodejs-packaging/release.env`.
-Set `NODEJS_SIGNING_KEY` and `NODEJS_GNUPGHOME` when you run repository rollback.
+The systemd unit sets the repository path, state path, and Chrome path in its unit file.
+The unit reads environment values from `/etc/eliware/nodejs-packaging/release.env`.
+Set `NODEJS_SIGNING_KEY` when you run repository rollback.
+Set `NODEJS_GNUPGHOME` if the default key directory differs from the host configuration.
+
+The source cache must sit outside the checkout or under its ignored `.state` directory.
+Use the same `NODEJS_SOURCE_DIR` value when you prepare inputs and run build commands.
 
 ## Run the conductor
 
@@ -197,8 +201,10 @@ docker pull ghcr.io/eliware/centos10-node26:latest
 docker run --rm ghcr.io/eliware/centos10-node26:latest node --version
 ```
 
-Use a version tag to select a fixed release, such as `ghcr.io/eliware/centos10-node26:26.13.1`.
+Use a version tag to select a Node.js release, such as `ghcr.io/eliware/centos10-node26:26.13.1`.
 The `latest` tag follows the newest published stable Node.js 26 image.
+The conductor can update a version tag when npm or the CentOS base image changes.
+Use the image digest for an immutable image reference.
 Use this image in a Dockerfile with `FROM ghcr.io/eliware/centos10-node26:latest`.
 
 ## Build the runtime image
@@ -212,8 +218,8 @@ npm run release:image -- --version 26.x.y
 ```
 
 Add `--push` to publish the versioned image and update the `latest` tag in GHCR. The build checks
-Node.js, npm, and npx before it pushes both tags. Both tags point to the same image digest. Use the
-version tag to keep an image version fixed.
+Node.js, npm, and npx before it pushes both tags. Both tags point to the same image digest.
+Use a digest reference to keep the image fixed.
 The command writes image details to `artifacts/images/<version>/image.json`.
 
 Publish an image record after the repository has published the matching Node.js release:
@@ -233,6 +239,10 @@ Check network access to `nodejs.org`, npm, and the container registry when disco
 Check the configured GnuPG home, private key, and fingerprint when signing fails.
 Check Docker access and GHCR login when an image build or push fails.
 Check the systemd environment file and webhook value when a wet conductor run fails during preflight.
+
+If activation rollback fails, keep the generation directory.
+Inspect the repository pointers before you start recovery.
+A pointer may refer to that generation.
 
 ## Security
 

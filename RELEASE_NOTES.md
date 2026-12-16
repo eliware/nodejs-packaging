@@ -2,15 +2,15 @@
 
 ## 19.0.1 — 2026-12-16
 
+### Added
+
+- The conductor can send private notices for new verified image digests after publication passes. It retries pending notices and checks for duplicate issues.
+
 ### Fixed
 
-- Preserve the generation if activation rollback fails.
-- Redact logged command output before displaying it.
-- Use the configured source cache for RPM, repository, and image builds.
-
-### Changed
-
-- The conductor can send private notices for new verified image digests after publication passes. It retains failed notices for retry and checks for duplicates.
+- The conductor redacts logged command output before it displays the output.
+- RPM, repository, and image builds use the configured source cache.
+- The publisher keeps the generation if activation rollback fails.
 
 ## 19.0.0 — 2026-12-15
 
