@@ -5,6 +5,7 @@
 ### Fixed
 
 - Image builds use the published source checksum without a local source cache.
+- Image builds use the recorded CentOS base digest.
 
 ### Changed
 

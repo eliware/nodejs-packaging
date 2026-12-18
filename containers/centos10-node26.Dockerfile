@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-FROM quay.io/centos/centos:stream10
+ARG BASE_IMAGE_DIGEST
+FROM quay.io/centos/centos@${BASE_IMAGE_DIGEST}
 
 ARG NODE_VERSION
 ARG SOURCE_SHA256
