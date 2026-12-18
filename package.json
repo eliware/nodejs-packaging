@@ -1,6 +1,6 @@
 {
   "name": "@eliware/nodejs-packaging",
-  "version": "19.0.1",
+  "version": "20.1.0",
   "type": "module",
   "description": "Builds and publishes signed RPM packages and runtime images for Node.js with release metadata and provenance.",
   "keywords": [
@@ -52,7 +52,7 @@
     "@eliware/discord-webhook": "^19.0.0"
   },
   "devDependencies": {
-    "@eliware/test": "^19.0.0",
+    "@eliware/test": "20.1.0",
     "ajv": "^8.20.0"
   },
   "jest": {
@@ -107,5 +107,11 @@
       "general",
       "application"
     ]
+  },
+  "overrides": {
+    "@eliware/test": {
+      "glob": "14.0.9",
+      "minimatch": "^11.0.13"
+    }
   }
 }

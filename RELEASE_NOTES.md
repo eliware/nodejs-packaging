@@ -1,5 +1,12 @@
 # Release Notes
 
+## 20.1.0 — 2026-12-16
+
+### Changed
+
+- The project uses @eliware/test 20.1.0 for validation.
+- The test dependency uses scoped glob and minimatch versions.
+
 ## 19.0.1 — 2026-12-16
 
 ### Added
