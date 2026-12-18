@@ -1,10 +1,10 @@
 # Release Notes
 
-## 20.1.0 — 2026-12-16
+## 20.1.0 — 2026-12-18
 
 ### Fixed
 
-- Image builds use the published source checksum without a local source cache.
+- Image builds read the source checksum from the published local catalog without a source cache.
 - Image builds use the recorded CentOS base digest.
 
 ### Changed

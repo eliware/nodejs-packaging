@@ -212,6 +212,8 @@ Use this image in a Dockerfile with `FROM ghcr.io/eliware/centos10-node26:latest
 Build and smoke-check the local image from the active local repository generation. The matching RPM
 is copied into the image build context, checked against the catalog checksum and signing key, and
 installed directly. The build does not contact the production repository HTTP server.
+The image build reads the source checksum from the published local catalog. It does not require the
+source archive cache. The build resolves the CentOS tag to a digest and uses that digest as its base.
 
 ```sh
 npm run release:image -- --version 26.x.y
