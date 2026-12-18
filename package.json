@@ -48,8 +48,8 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/common": "^19.0.0",
-    "@eliware/discord-webhook": "^19.0.0"
+    "@eliware/common": "^20.1.0",
+    "@eliware/discord-webhook": "^20.1.0"
   },
   "devDependencies": {
     "@eliware/test": "20.1.0",

@@ -8,6 +8,7 @@
 
 ### Changed
 
+- The project uses @eliware/common and @eliware/discord-webhook 20.1.0.
 - The project uses @eliware/test 20.1.0 for validation.
 - The test dependency uses scoped glob and minimatch versions.
 
