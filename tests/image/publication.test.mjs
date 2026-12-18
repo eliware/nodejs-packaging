@@ -17,8 +17,8 @@ function input(overrides = {}) {
     version: "26.13.1",
     root: "/repository",
     args: new Map(),
-    sourceInput: { source: { sha256: "source-hash" } },
     publishedRelease: {
+      source: { sha256: "source-hash" },
       package: { sha256: "rpm-hash" },
       generation_id: "generation-1",
     },

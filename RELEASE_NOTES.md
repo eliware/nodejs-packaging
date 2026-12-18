@@ -2,6 +2,10 @@
 
 ## 20.1.0 — 2026-12-16
 
+### Fixed
+
+- Image builds use the published source checksum without a local source cache.
+
 ### Changed
 
 - The project uses @eliware/test 20.1.0 for validation.

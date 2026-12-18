@@ -33,6 +33,7 @@ const catalog = {
   stable: {
     latest: {
       node_version: version,
+      source: { sha256: sourceSha },
       package: {
         name: "eliware-node26",
         sha256: rpmSha,
@@ -194,6 +195,20 @@ test("builds from the default local repository path when no override is set", as
     output.mockRestore();
     process.env.NODEJS_REPOSITORY_ROOT = path.join(process.cwd(), "test-repository");
   }
+});
+
+test("rejects missing published source checksums", async () => {
+  await setup();
+  delete catalog.stable.latest.source;
+  await fs.writeFile(
+    path.join(process.env.NODEJS_REPOSITORY_ROOT, "metadata/catalog.json"),
+    JSON.stringify(catalog),
+  );
+  await expect(main(["--version", version])).rejects.toThrow(
+    "local release does not provide a valid source checksum",
+  );
+  catalog.stable.latest.source = { sha256: sourceSha };
+  delete process.env.NODEJS_REPOSITORY_ROOT;
 });
 
 test("rejects an RPM whose checksum differs from the active local catalog", async () => {

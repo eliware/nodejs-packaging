@@ -17,7 +17,7 @@ test("builds the image with the local RPM and signing key in its context", async
     runDocker,
     root: "/virtual/project",
     version: "26.13.1",
-    sourceInput: { source: { sha256: "a".repeat(64) } },
+    publishedRelease: { source: { sha256: "a".repeat(64) } },
     rpmData,
     publicKeyData,
     generationId: "generation-1",

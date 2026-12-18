@@ -4,7 +4,6 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import loadLocalRelease from "../repository/local-release.mjs";
-import resolveSourceDirectory from "../prepare/source-path.mjs";
 import runDocker from "./docker.mjs";
 import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
@@ -38,16 +37,8 @@ export default async function main(argv = process.argv.slice(2)) {
   if (rpmSha256 !== publishedRelease.package.sha256)
     throw new Error("local RPM checksum does not match the active repository catalog");
 
-  const sourceInput = JSON.parse(
-    await readFile(
-      path.join(
-        resolveSourceDirectory(root, process.env.NODEJS_SOURCE_DIR),
-        version,
-        "release-input.json",
-      ),
-      "utf8",
-    ),
-  );
+  if (!/^[a-f0-9]{64}$/.test(publishedRelease.source?.sha256 || ""))
+    throw new Error("local release does not provide a valid source checksum");
   const image = `${target.image}:${version}`;
   const baseImage = "quay.io/centos/centos:stream10";
   const baseDigest = await getBaseImageDigest({
@@ -62,10 +53,10 @@ export default async function main(argv = process.argv.slice(2)) {
   const context = await mkdtemp(path.join(os.tmpdir(), "centos10-node26-image-"));
   try {
     await buildImage({
+      publishedRelease,
       runDocker,
       root,
       version,
-      sourceInput,
       rpmData,
       publicKeyData,
       generationId,
@@ -88,7 +79,6 @@ export default async function main(argv = process.argv.slice(2)) {
       version,
       root,
       args,
-      sourceInput,
       publishedRelease,
       baseImage,
       baseDigest,

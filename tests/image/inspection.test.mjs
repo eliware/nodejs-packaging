@@ -11,8 +11,11 @@ test("inspects the built image and assembles its publication record", () => {
     version: "26.13.1",
     root: "/virtual/repository",
     args: new Map(),
-    sourceInput: { source: { sha256: "source-hash" } },
-    publishedRelease: { package: { sha256: "rpm-hash" }, generation_id: "generation-1" },
+    publishedRelease: {
+      source: { sha256: "source-hash" },
+      package: { sha256: "rpm-hash" },
+      generation_id: "generation-1",
+    },
     baseImage: "quay.io/centos/centos:stream10",
     baseDigest: "quay.io/centos/centos@sha256:base",
     runDocker,
