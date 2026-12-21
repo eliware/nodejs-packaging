@@ -22,3 +22,18 @@ test("omits run metadata when no run ID exists", () => {
   expect(logOptions("build")).toEqual({});
   expect(runEnvironment()).not.toHaveProperty("NODEJS_CONDUCTOR_RUN_ID");
 });
+
+test("uses a persistent log root when configured", () => {
+  const previous = process.env.NODEJS_CONDUCTOR_LOG_ROOT;
+  process.env.NODEJS_CONDUCTOR_LOG_ROOT = "/persistent/logs";
+  try {
+    const { logOptions, runEnvironment } = createConductorCommandOptions("/repo", "run-2");
+    expect(logOptions("build").logPath).toBe(
+      path.join("/persistent/logs", "run-2", "001-build.log"),
+    );
+    expect(runEnvironment().NODEJS_CONDUCTOR_LOG_DIR).toBe(path.join("/persistent/logs", "run-2"));
+  } finally {
+    if (previous === undefined) delete process.env.NODEJS_CONDUCTOR_LOG_ROOT;
+    else process.env.NODEJS_CONDUCTOR_LOG_ROOT = previous;
+  }
+});

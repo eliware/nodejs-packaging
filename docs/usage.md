@@ -251,6 +251,27 @@ The command removes that temporary output after the build. The image record rema
 
 Do not enable scheduled runs until publication locking and isolated validation pass.
 
+## Store conductor state
+
+Set `NODEJS_CONDUCTOR_STATE_ROOT` to a directory on durable storage for run state and pending notices.
+Set `NODEJS_CONDUCTOR_LOG_ROOT` to an absolute directory for command logs.
+If you omit that variable, logs use `artifacts/logs` in the checkout.
+Keep the repository checkout and build artifacts on storage that matches the workload needs.
+
+## Lock Kubernetes publication
+
+Set `NODEJS_PUBLICATION_LEASE` to the name of a dedicated Kubernetes Lease.
+Set `NODEJS_PUBLICATION_NAMESPACE` to the namespace that contains the Lease.
+The Kubernetes account needs permission to read and update that Lease.
+All writers must use the same Lease.
+
+The lock uses the Kubernetes resource version to prevent concurrent claims.
+The conductor refuses to start in Kubernetes without a publication Lease.
+The lock has no automatic expiry. A remote operation can continue after the client stops.
+
+If a run stops before it releases the lock, verify that no writer or remote operation remains active.
+After that verification, remove the holder from the Lease before you start a run.
+
 Publish an image record after the repository has published the matching Node.js release:
 
 ```sh

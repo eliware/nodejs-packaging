@@ -9,7 +9,6 @@ const { default: saveConductorState } =
 
 test("writes run state to a temporary file before replacing the current state", async () => {
   const root = "/virtual/state-file";
-  await fs.mkdir(root, { recursive: true });
   await saveConductorState(root, { stage: "complete", run_id: "run-1" });
   const saved = JSON.parse(await fs.readFile(path.join(root, "last-run.json"), "utf8"));
   expect(saved).toEqual(

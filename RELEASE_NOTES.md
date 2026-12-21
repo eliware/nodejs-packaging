@@ -4,6 +4,8 @@
 
 ### Added
 
+- Kubernetes runs use a dedicated publication Lease.
+- The conductor supports a separate log directory.
 - The conductor can use BuildKit and registry tools for image builds and publication.
 - BuildKit builds reserve a shared worker Lease and update it during the build.
 

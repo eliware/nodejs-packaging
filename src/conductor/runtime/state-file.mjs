@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export default async function saveConductorState(stateRoot, value, operations = {}) {
+  await mkdir(stateRoot, { recursive: true });
   const write = operations.writeFile || writeFile;
   const move = operations.rename || rename;
   const file = path.join(stateRoot, "last-run.json");
