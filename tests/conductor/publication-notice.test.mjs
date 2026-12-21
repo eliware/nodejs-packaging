@@ -191,3 +191,35 @@ test("retries after a create failure without duplicating a remote issue", async 
   expect(run.mock.calls.filter(([, args]) => args[0] === "issue")).toHaveLength(1);
   warn.mockRestore();
 });
+
+test("deduplicates after delivery succeeds but the local receipt fails", async () => {
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  const { notice, files, fs, run } = fixture();
+  const rename = fs.rename;
+  let created = false;
+  await notice.stage(image, previous);
+  fs.rename = async () => {
+    throw new Error("receipt unavailable");
+  };
+  run.mockImplementation((_command, args) => {
+    if (args[1] === "repos/private/queue") return JSON.stringify({ private: true });
+    if (args[0] === "issue") {
+      created = true;
+      return "created";
+    }
+    return JSON.stringify(
+      created ? [[{ body: "<!-- nodejs-base-digest:" + digest + " -->" }]] : [],
+    );
+  });
+  try {
+    await notice.deliver("/repo", image.tag);
+    expect(created).toBe(true);
+    expect([...files.keys()][0]).toMatch(/\.json$/);
+    fs.rename = rename;
+    await notice.deliver("/repo", image.tag);
+    expect([...files.keys()][0]).toMatch(/\.sent$/);
+    expect(run.mock.calls.filter(([, args]) => args[0] === "issue")).toHaveLength(1);
+  } finally {
+    warn.mockRestore();
+  }
+});

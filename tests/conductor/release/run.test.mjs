@@ -185,3 +185,22 @@ test("does not stage a notice when latest publication fails", async () => {
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test("does not promote or stage a notice when the repository push fails", async () => {
+  const { options, root } = await createOptions({ buildRpm: false });
+  stageNotice.mockClear();
+  deliverNotice.mockClear();
+  options.runNode.mockImplementation(async (script) => {
+    if (script === "bin/commit-publish-repository.mjs") throw new Error("push failed");
+  });
+  try {
+    await expect(runRelease(options)).rejects.toThrow("push failed");
+    expect(options.runNode.mock.calls.some(([, args]) => args.includes("--publish-latest"))).toBe(
+      false,
+    );
+    expect(stageNotice).not.toHaveBeenCalled();
+    expect(deliverNotice).not.toHaveBeenCalled();
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

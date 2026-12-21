@@ -30,11 +30,9 @@ jest.unstable_mockModule("../src/conductor/runtime.mjs", () => ({ default: condu
 jest.unstable_mockModule("../src/conductor/commands.mjs", () => ({ default: () => commands }));
 import createConductorConfig from "../src/conductor/config.mjs";
 const { default: runConductor } = await import("../src/conductor.mjs");
-
 function execute(argv, env) {
   return runConductor(createConductorConfig(argv, env));
 }
-
 function makeRuntime() {
   return {
     checkpoint: jest.fn(),
@@ -47,7 +45,6 @@ function makeRuntime() {
     runNodeCapture: jest.fn(),
   };
 }
-
 function plan(overrides = {}) {
   return {
     release: { node_version: "26.13.1" },
@@ -58,7 +55,6 @@ function plan(overrides = {}) {
     ...overrides,
   };
 }
-
 function reset(runtime = makeRuntime()) {
   for (const mock of [
     discoverLatestRelease,
@@ -145,6 +141,10 @@ test("reports no updates during a wet run", async () => {
       ]),
     }),
   );
+  expect(runtime.runNode.mock.calls.map(([script]) => script)).toEqual([
+    "bin/commit-publish-repository.mjs",
+    "bin/build-image.mjs",
+  ]);
   expect(runtime.runNode).toHaveBeenCalledWith("bin/build-image.mjs", [
     "--version",
     "26.13.1",
@@ -154,13 +154,20 @@ test("reports no updates during a wet run", async () => {
   expect(deliverNotice).toHaveBeenCalledWith(expect.any(String), "26.13.1");
 });
 
-test("does not require the production HTTP service for wet runs", async () => {
+test("does not promote latest or deliver notices when repository recovery fails", async () => {
   const runtime = reset();
+  deliverNotice.mockClear();
+  runtime.runNode.mockRejectedValueOnce(new Error("push failed"));
   const error = jest.spyOn(console, "error").mockImplementation(() => {});
   try {
-    await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "http://unavailable.example.test" });
-    expect(runtime.runNode).toHaveBeenCalled();
+    await execute(["--wet-run"], {});
+    expect(runtime.runNode).toHaveBeenCalledTimes(1);
+    expect(runtime.runNode.mock.calls[0][0]).toBe("bin/commit-publish-repository.mjs");
+    expect(deliverNotice).not.toHaveBeenCalled();
+    expect(runtime.releaseLock).toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
   } finally {
+    process.exitCode = 0;
     error.mockRestore();
   }
 });

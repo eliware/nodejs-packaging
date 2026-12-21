@@ -55,11 +55,12 @@ export default async function runConductor({
         return;
       }
       if (plan.noOp) {
-        await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
         stage = "repository-commit-push";
         await runNode("bin/commit-publish-repository.mjs", [], {
           NODEJS_REPOSITORY_ROOT: repositoryRoot,
         });
+        stage = "image-latest";
+        await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
         await publicationNotice({ stateRoot }).deliver(repositoryRoot, nodeVersion);
         await notifyConductor({
           title: "No updates available",
