@@ -1,5 +1,12 @@
 # Release Notes
 
+## 24.0.0 — 2026-12-21
+
+### Changed
+
+- The project uses @eliware/common, @eliware/discord-webhook, and @eliware/test 24.0.0.
+- The test dependency uses the matching minimatch version range.
+
 ## 20.1.0 — 2026-12-18
 
 ### Fixed

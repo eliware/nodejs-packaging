@@ -1,4 +1,4 @@
-version: "20.1"
+version: "24.0"
 description: Defines Node.js package and image release requirements.
 directives:
   - id: E-7101.0
