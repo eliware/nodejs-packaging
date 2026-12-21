@@ -150,6 +150,7 @@ npm run release:publish -- --version 26.x.y --candidate PATH --repository /var/e
 ```
 
 Set `NODEJS_SIGNING_KEY` and, when needed, `NODEJS_GNUPGHOME` before publication.
+Production installs include `ajv` and `ajv-formats` to validate repository metadata.
 The publisher signs the RPM, repository metadata, release manifest, and provenance.
 It activates a complete immutable generation after validation.
 

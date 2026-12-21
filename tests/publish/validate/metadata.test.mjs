@@ -3,6 +3,13 @@ import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import releaseRecordSchema from "../../../config/release-record.schema.json" with { type: "json" };
 import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
+import manifest from "../../../package.json" with { type: "json" };
+
+test("includes metadata validators in production installs", () => {
+  expect(manifest.dependencies.ajv).toBeDefined();
+  expect(manifest.dependencies["ajv-formats"]).toBeDefined();
+});
+
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 const root = "/virtual/published";

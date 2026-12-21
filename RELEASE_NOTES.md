@@ -11,6 +11,8 @@
 
 ### Fixed
 
+- The packaging container includes both validators for signed repository metadata.
+
 - BuildKit builds use Skopeo to resolve the CentOS digest without Docker.
 
 ### Changed

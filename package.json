@@ -49,11 +49,12 @@
   },
   "dependencies": {
     "@eliware/common": "^24.0.0",
-    "@eliware/discord-webhook": "^24.0.0"
+    "@eliware/discord-webhook": "^24.0.0",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
   },
   "devDependencies": {
-    "@eliware/test": "24.0.0",
-    "ajv": "^8.20.0"
+    "@eliware/test": "24.0.0"
   },
   "jest": {
     "testEnvironment": "node",
