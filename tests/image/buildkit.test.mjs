@@ -7,6 +7,12 @@ const save = jest.fn();
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync: spawn }));
 jest.unstable_mockModule("node:fs/promises", () => ({ readFile, writeFile }));
 jest.unstable_mockModule("../../src/image/record.mjs", () => ({ default: save }));
+jest.unstable_mockModule("../../src/image/buildkit/pool.mjs", () => ({
+  default: (task) => task("tcp://builder:1234", new AbortController().signal),
+}));
+jest.unstable_mockModule("../../src/image/buildkit/run.mjs", () => ({
+  default: (command, args) => spawn(command, args),
+}));
 const { default: createBuildkit } = await import("../../src/image/buildkit.mjs");
 const { runImageTool, buildkitConnection, registryDigest, promoteImage, buildWithBuildkit } =
   createBuildkit();

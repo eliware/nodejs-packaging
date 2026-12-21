@@ -5,6 +5,7 @@
 ### Added
 
 - The conductor can use BuildKit and registry tools for image builds and publication.
+- BuildKit builds reserve a shared worker Lease and update it during the build.
 
 ### Changed
 

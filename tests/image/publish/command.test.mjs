@@ -8,6 +8,7 @@ const fs = createMemoryFs();
 const spawnSync = jest.fn();
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync }));
+jest.unstable_mockModule("../../../src/image/buildkit.mjs", () => ({ default: () => ({}) }));
 const { default: main } = await import("../../../src/image/build.mjs");
 
 const version = "26.13.1";

@@ -1,0 +1,123 @@
+import { expect, jest, test } from "@jest/globals";
+
+const leaseFactory = jest.fn();
+jest.unstable_mockModule("../../../src/image/buildkit/lease.mjs", () => ({
+  default: leaseFactory,
+}));
+const { default: withBuilder } = await import("../../../src/image/buildkit/pool.mjs");
+
+test("waits for a worker and releases it after success", async () => {
+  jest.useFakeTimers();
+  const lease = jest.fn().mockReturnValue(true);
+  leaseFactory
+    .mockReturnValueOnce(() => false)
+    .mockReturnValueOnce(() => false)
+    .mockReturnValueOnce(() => false)
+    .mockReturnValue(lease);
+  const task = jest.fn(async (host, signal) => {
+    expect(host).toBe("tcp://buildkit-1.arc-build.svc:1234");
+    expect(signal.aborted).toBe(false);
+    return "result";
+  });
+  try {
+    const result = withBuilder(task);
+    await jest.advanceTimersByTimeAsync(5000);
+    await expect(result).resolves.toBe("result");
+    expect(lease.mock.calls).toEqual([["claim"], ["release"]]);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test("aborts on renewal failure and keeps the lease for recovery", async () => {
+  let renew;
+  const lease = jest.fn((action) => action === "claim");
+  const clear = jest.fn();
+  await expect(
+    withBuilder(
+      async (_host, signal) => {
+        renew();
+        expect(signal.aborted).toBe(true);
+      },
+      {
+        leaseFactory: () => lease,
+        interval: (callback) => {
+          renew = callback;
+          return 1;
+        },
+        clear,
+      },
+    ),
+  ).rejects.toThrow("Lease ownership changed");
+  expect(lease.mock.calls).toEqual([["claim"], ["renew"]]);
+  expect(clear).toHaveBeenCalledWith(1);
+});
+
+test("renews the reservation while the build runs", async () => {
+  let renew;
+  const lease = jest.fn().mockReturnValue(true);
+  await withBuilder(
+    async () => {
+      renew();
+    },
+    {
+      leaseFactory: () => lease,
+      interval: (callback) => {
+        renew = callback;
+      },
+      clear: jest.fn(),
+    },
+  );
+  expect(lease.mock.calls).toEqual([["claim"], ["renew"], ["release"]]);
+});
+
+test("keeps the lease after a failed build or a renewal error", async () => {
+  let renew;
+  const lease = jest.fn((action) => {
+    if (action === "renew") throw new Error("API unavailable");
+    return true;
+  });
+  await expect(
+    withBuilder(
+      async () => {
+        renew();
+      },
+      {
+        leaseFactory: () => lease,
+        interval: (callback) => {
+          renew = callback;
+        },
+        clear: jest.fn(),
+      },
+    ),
+  ).rejects.toThrow("API unavailable");
+  await expect(
+    withBuilder(
+      async () => {
+        throw new Error("build failed");
+      },
+      {
+        leaseFactory: () => lease,
+        interval: () => 1,
+        clear: jest.fn(),
+      },
+    ),
+  ).rejects.toThrow("build failed");
+  expect(lease).not.toHaveBeenCalledWith("release");
+});
+
+test("fails when no worker is free or release loses ownership", async () => {
+  await expect(
+    withBuilder(jest.fn(), {
+      leaseFactory: () => () => false,
+      sleep: jest.fn(),
+    }),
+  ).rejects.toThrow("No BuildKit worker");
+  await expect(
+    withBuilder(async () => {}, {
+      leaseFactory: () => (action) => action === "claim",
+      interval: () => 1,
+      clear: jest.fn(),
+    }),
+  ).rejects.toThrow("Lease ownership changed");
+});

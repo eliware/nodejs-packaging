@@ -4,6 +4,8 @@ import path from "node:path";
 import createImageRecordData from "./record-data.mjs";
 import writeImageRecord from "./record.mjs";
 import resolveImageOutputPath from "./output-path.mjs";
+import withBuilder from "./buildkit/pool.mjs";
+import runBuild from "./buildkit/run.mjs";
 
 function runImageTool(command, args, run = spawnSync) {
   const result = run(command, args, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
@@ -55,6 +57,9 @@ async function buildWithBuildkit(input, dependencies = {}) {
   const write = dependencies.write || writeFile;
   const save = dependencies.save || writeImageRecord;
   const env = dependencies.env || process.env;
+  const reserve = dependencies.reserve || withBuilder;
+  const build =
+    dependencies.build || (dependencies.run ? (command, args) => run(command, args) : runBuild);
   const {
     root,
     context,
@@ -70,7 +75,6 @@ async function buildWithBuildkit(input, dependencies = {}) {
     deferLatest,
     args,
   } = input;
-  const connection = buildkitConnection(env);
   await write(path.join(context, "eliware-node26.rpm"), rpmData);
   await write(path.join(context, "RPM-GPG-KEY-ELIWARE-NODEJS"), publicKeyData);
   const metadataPath = path.join(context, "buildkit-metadata.json");
@@ -78,34 +82,41 @@ async function buildWithBuildkit(input, dependencies = {}) {
   const output = pushImage
     ? `type=image,name=${image},push=true`
     : `type=oci,dest=${path.join(context, "image.tar")}`;
-  run("buildctl", [
-    ...connection,
-    "build",
-    "--frontend",
-    "dockerfile.v0",
-    "--local",
-    `context=${context}`,
-    "--local",
-    `dockerfile=${path.join(root, "containers")}`,
-    "--opt",
-    "filename=centos10-node26.Dockerfile",
-    "--opt",
-    "platform=linux/amd64",
-    "--opt",
-    `build-arg:NODE_VERSION=${version}`,
-    "--opt",
-    `build-arg:NPM_VERSION=${publishedRelease.npm.version}`,
-    "--opt",
-    `build-arg:SOURCE_SHA256=${publishedRelease.source.sha256}`,
-    "--opt",
-    `build-arg:BASE_IMAGE_DIGEST=${baseDigest.slice(baseDigest.lastIndexOf("@") + 1)}`,
-    "--opt",
-    `build-arg:REPOSITORY_GENERATION=${generationId}`,
-    "--metadata-file",
-    metadataPath,
-    "--output",
-    output,
-  ]);
+  await reserve(async (host, signal) => {
+    const connection = buildkitConnection({ ...env, BUILDKIT_HOST: host });
+    await build(
+      "buildctl",
+      [
+        ...connection,
+        "build",
+        "--frontend",
+        "dockerfile.v0",
+        "--local",
+        `context=${context}`,
+        "--local",
+        `dockerfile=${path.join(root, "containers")}`,
+        "--opt",
+        "filename=centos10-node26.Dockerfile",
+        "--opt",
+        "platform=linux/amd64",
+        "--opt",
+        `build-arg:NODE_VERSION=${version}`,
+        "--opt",
+        `build-arg:NPM_VERSION=${publishedRelease.npm.version}`,
+        "--opt",
+        `build-arg:SOURCE_SHA256=${publishedRelease.source.sha256}`,
+        "--opt",
+        `build-arg:BASE_IMAGE_DIGEST=${baseDigest.slice(baseDigest.lastIndexOf("@") + 1)}`,
+        "--opt",
+        `build-arg:REPOSITORY_GENERATION=${generationId}`,
+        "--metadata-file",
+        metadataPath,
+        "--output",
+        output,
+      ],
+      signal,
+    );
+  });
   const metadata = JSON.parse(await read(metadataPath, "utf8"));
   const configDigest = metadata["containerimage.config.digest"];
   if (!/^sha256:[a-f0-9]{64}$/.test(configDigest || ""))
