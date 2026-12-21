@@ -3,6 +3,7 @@ ARG BASE_IMAGE_DIGEST
 FROM quay.io/centos/centos@${BASE_IMAGE_DIGEST}
 
 ARG NODE_VERSION
+ARG NPM_VERSION
 ARG SOURCE_SHA256
 ARG BASE_IMAGE_DIGEST
 ARG REPOSITORY_GENERATION
@@ -28,4 +29,7 @@ ENV PATH="/var/lib/eliware/nodejs26/global/bin:/usr/local/bin:/usr/bin:/opt/node
 
 USER 10001
 WORKDIR /home/node
+RUN test "$(node --version)" = "v${NODE_VERSION}" \
+    && test "$(npm --version)" = "${NPM_VERSION}" \
+    && test "$(npx --version)" = "${NPM_VERSION}"
 CMD ["node"]

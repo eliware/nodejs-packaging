@@ -28,3 +28,24 @@ test("rejects inspection results without a CentOS image digest", async () => {
       "immutable digest",
     );
 });
+
+test("resolves the registry digest without Docker for BuildKit", async () => {
+  const previous = process.env.NODEJS_IMAGE_BACKEND;
+  process.env.NODEJS_IMAGE_BACKEND = "buildkit";
+  const calls = {
+    runCommandCapture: jest.fn().mockResolvedValue({ stdout: `sha256:${"d".repeat(64)}\n` }),
+  };
+  try {
+    await expect(getBaseImageDigest({ baseImage, ...calls })).resolves.toBe(digest);
+    expect(calls.runCommandCapture).toHaveBeenCalledWith(
+      "skopeo",
+      ["inspect", "--format", "{{.Digest}}", `docker://${baseImage}`],
+      { quiet: true },
+    );
+    calls.runCommandCapture.mockResolvedValue({ stdout: "invalid" });
+    await expect(getBaseImageDigest({ baseImage, ...calls })).rejects.toThrow("immutable digest");
+  } finally {
+    if (previous === undefined) delete process.env.NODEJS_IMAGE_BACKEND;
+    else process.env.NODEJS_IMAGE_BACKEND = previous;
+  }
+});

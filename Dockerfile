@@ -5,7 +5,7 @@ FROM ghcr.io/eliware/centos10-node26:latest
 LABEL org.opencontainers.image.source="https://github.com/eliware/nodejs-packaging"
 
 USER root
-RUN dnf -y install git rpm-build rpm-sign rpm-sign-libs rpm-devel createrepo_c gnupg2 curl tar gzip xz ca-certificates && \
+RUN dnf -y install git rpm-build rpm-sign rpm-sign-libs rpm-devel createrepo_c gnupg2 curl tar gzip xz ca-certificates skopeo && \
     dnf -y install https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm && \
     dnf clean all
 

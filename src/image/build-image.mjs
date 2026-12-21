@@ -23,6 +23,8 @@ export default async function buildImage({
       "--build-arg",
       `NODE_VERSION=${version}`,
       "--build-arg",
+      `NPM_VERSION=${publishedRelease.npm.version}`,
+      "--build-arg",
       `SOURCE_SHA256=${publishedRelease.source.sha256}`,
       "--build-arg",
       `BASE_IMAGE_DIGEST=${baseDigest.slice(baseDigest.lastIndexOf("@") + 1)}`,

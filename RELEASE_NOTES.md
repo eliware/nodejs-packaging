@@ -2,6 +2,10 @@
 
 ## 24.0.0 — 2026-12-21
 
+### Added
+
+- The conductor can use BuildKit and registry tools for image builds and publication.
+
 ### Changed
 
 - The project uses @eliware/common, @eliware/discord-webhook, and @eliware/test 24.0.0.

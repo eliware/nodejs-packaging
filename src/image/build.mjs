@@ -12,6 +12,7 @@ import publishLatestImageCommand from "./publish/command.mjs";
 import verifyImageRuntime from "./runtime/check.mjs";
 import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
+import createBuildkit from "./buildkit.mjs";
 export default async function main(argv = process.argv.slice(2)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const { args, version, pushImage } = parseImageArguments(argv);
@@ -52,6 +53,24 @@ export default async function main(argv = process.argv.slice(2)) {
     );
   const context = await mkdtemp(path.join(os.tmpdir(), "centos10-node26-image-"));
   try {
+    if (process.env.NODEJS_IMAGE_BACKEND === "buildkit") {
+      await createBuildkit().buildWithBuildkit({
+        root,
+        context,
+        version,
+        publishedRelease,
+        rpmData,
+        publicKeyData,
+        generationId,
+        target,
+        baseImage,
+        baseDigest,
+        pushImage,
+        deferLatest: args.has("defer-latest"),
+        args,
+      });
+      return;
+    }
     await buildImage({
       publishedRelease,
       runDocker,

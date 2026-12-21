@@ -3,18 +3,20 @@ import { createHash } from "node:crypto";
 import { expect, jest, test } from "@jest/globals";
 import memoryFilesystemFixture from "../../test-fixtures/memory-fs.mjs";
 import imageDockerFixture from "../../test-fixtures/image-docker.mjs";
-
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 const spawnSync = jest.fn();
 const publishLatestImageCommand = jest.fn(async () => {});
+const buildWithBuildkit = jest.fn(async () => {});
+jest.unstable_mockModule("../../src/image/buildkit.mjs", () => ({
+  default: () => ({ buildWithBuildkit }),
+}));
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync }));
 jest.unstable_mockModule("../../src/image/publish/command.mjs", () => ({
   default: publishLatestImageCommand,
 }));
 const { default: main } = await import("../../src/image/build.mjs");
-
 const version = "26.13.1";
 const sourceSha = "a".repeat(64);
 const rpmSha = "b".repeat(64);
@@ -45,7 +47,6 @@ const catalog = {
   },
   active_generation: "generation-1",
 };
-
 test("uses process arguments when no argument list is supplied", async () => {
   const argv = process.argv;
   process.argv = [process.execPath, "build-image.mjs", "--version", "25.0.0"];
@@ -55,15 +56,9 @@ test("uses process arguments when no argument list is supplied", async () => {
     process.argv = argv;
   }
 });
-
 async function setup(repositoryRoot = path.join(process.cwd(), "test-repository")) {
   const root = process.cwd();
-  await fs.mkdir(path.join(root, ".state/sources", version), { recursive: true });
   await fs.mkdir(path.join(root, "build-config"), { recursive: true });
-  await fs.writeFile(
-    path.join(root, ".state/sources", version, "release-input.json"),
-    JSON.stringify({ source: { sha256: sourceSha } }),
-  );
   await fs.writeFile(
     path.join(root, "build-config/target.json"),
     JSON.stringify({ image: "ghcr.io/eliware/centos10-node26" }),
@@ -85,7 +80,27 @@ async function setup(repositoryRoot = path.join(process.cwd(), "test-repository"
   );
   process.env.NODEJS_REPOSITORY_ROOT = repositoryRoot;
 }
-
+test("routes image builds through the configured BuildKit backend", async () => {
+  await setup();
+  const previous = process.env.NODEJS_IMAGE_BACKEND;
+  process.env.NODEJS_IMAGE_BACKEND = "buildkit";
+  spawnSync.mockReturnValue({ status: 0, stdout: `sha256:${"d".repeat(64)}`, stderr: "" });
+  try {
+    await main(["--version", version, "--push", "--defer-latest"]);
+    expect(buildWithBuildkit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        version,
+        pushImage: true,
+        deferLatest: true,
+        baseDigest,
+      }),
+    );
+  } finally {
+    if (previous === undefined) delete process.env.NODEJS_IMAGE_BACKEND;
+    else process.env.NODEJS_IMAGE_BACKEND = previous;
+    delete process.env.NODEJS_REPOSITORY_ROOT;
+  }
+});
 test.each([false, true])(
   "builds and smoke-checks the image with push enabled: %s",
   async (push) => {
@@ -149,7 +164,6 @@ test.each([false, true])(
     }
   },
 );
-
 test("rejects a changed base image and a Docker build failure", async () => {
   await setup();
   successfulDocker();
@@ -167,7 +181,6 @@ test("rejects a changed base image and a Docker build failure", async () => {
   await expect(main(["--version", version])).rejects.toThrow("docker build exited with status 1");
   delete process.env.NODEJS_REPOSITORY_ROOT;
 });
-
 test("uses the default repository path and can refresh latest without a local RPM", async () => {
   const repositoryRoot = "/var/eliware/nodejs-repository";
   await setup(repositoryRoot);
@@ -182,7 +195,6 @@ test("uses the default repository path and can refresh latest without a local RP
   });
   process.env.NODEJS_REPOSITORY_ROOT = path.join(process.cwd(), "test-repository");
 });
-
 test("builds from the default local repository path when no override is set", async () => {
   const repositoryRoot = "/var/eliware/nodejs-repository";
   await setup(repositoryRoot);
@@ -196,7 +208,6 @@ test("builds from the default local repository path when no override is set", as
     process.env.NODEJS_REPOSITORY_ROOT = path.join(process.cwd(), "test-repository");
   }
 });
-
 test("rejects missing published source checksums", async () => {
   await setup();
   delete catalog.stable.latest.source;
@@ -210,7 +221,6 @@ test("rejects missing published source checksums", async () => {
   catalog.stable.latest.source = { sha256: sourceSha };
   delete process.env.NODEJS_REPOSITORY_ROOT;
 });
-
 test("rejects an RPM whose checksum differs from the active local catalog", async () => {
   await setup();
   successfulDocker();
@@ -224,22 +234,18 @@ test("rejects an RPM whose checksum differs from the active local catalog", asyn
   );
   delete process.env.NODEJS_REPOSITORY_ROOT;
 });
-
 test("reports Docker pull, digest, build, and runtime smoke-check failures", async () => {
   await setup();
   dockerScenario({ pull: { error: new Error("docker missing") } });
   await expect(main(["--version", version])).rejects.toThrow("docker missing");
-
   await setup();
   dockerScenario({ pull: { status: 1 } });
   await expect(main(["--version", version])).rejects.toThrow("docker pull exited with status 1");
-
   await setup();
   dockerScenario({ build: { error: new Error("builder missing") } });
   await expect(main(["--version", version])).rejects.toThrow("builder missing");
   delete process.env.NODEJS_REPOSITORY_ROOT;
 });
-
 test("reports registry push errors, failures, and missing digests", async () => {
   const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
   const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
@@ -247,7 +253,6 @@ test("reports registry push errors, failures, and missing digests", async () => 
     await setup();
     dockerScenario({ push: { error: new Error("push unavailable") } });
     await expect(main(["--version", version, "--push"])).rejects.toThrow("push unavailable");
-
     await setup();
     dockerScenario({ push: { status: 1, stdout: "upload output", stderr: "push failed" } });
     await expect(main(["--version", version, "--push"])).rejects.toThrow(
@@ -255,13 +260,11 @@ test("reports registry push errors, failures, and missing digests", async () => 
     );
     expect(stdout).toHaveBeenCalledWith("upload output");
     expect(stderr).toHaveBeenCalledWith("push failed");
-
     await setup();
     dockerScenario({ push: { status: 0, stdout: "pushed", stderr: "" } });
     await expect(main(["--version", version, "--push"])).rejects.toThrow(
       "docker push completed without reporting an image digest",
     );
-
     await setup();
     dockerScenario({ push: { status: 0, stdout: "", stderr: `digest: ${registryDigest}` } });
     const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);

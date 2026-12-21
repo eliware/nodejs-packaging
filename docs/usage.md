@@ -224,6 +224,25 @@ Node.js, npm, and npx before it pushes both tags. Both tags point to the same im
 Use a digest reference to keep the image fixed.
 The command writes image details to `artifacts/images/<version>/image.json`.
 
+## Use BuildKit for image builds
+
+Set `NODEJS_IMAGE_BACKEND=buildkit` to select BuildKit. The default backend uses Docker.
+Install `buildctl` and `skopeo` in the environment that runs the conductor.
+
+Set `BUILDKIT_HOST` to the builder address. Set `BUILDKIT_TLS_CA`, `BUILDKIT_TLS_CERT`, and
+`BUILDKIT_TLS_KEY` to the certificate file paths. Use existing registry credentials through the
+client credential stores. Keep credential files outside the build context.
+
+The image build checks Node.js, npm, and npx inside the image before publication.
+The conductor compares the published digest with the registry digest. It updates `latest` from
+the verified digest after the repository push.
+
+BuildKit exports an unpublished image to temporary storage when you omit `--push`.
+The command removes that temporary output after the build. The image record remains available.
+
+The BuildKit backend does not reserve workers. Configure an approved builder before use.
+Do not enable scheduled runs until worker reservations and publication locking work.
+
 Publish an image record after the repository has published the matching Node.js release:
 
 ```sh

@@ -1,7 +1,10 @@
 import runDocker from "../docker.mjs";
 import publishImage from "../publish.mjs";
+import createBuildkit from "../buildkit.mjs";
 
 export default async function publishLatestImage(image, repository, expectedDigest) {
+  if (process.env.NODEJS_IMAGE_BACKEND === "buildkit")
+    return createBuildkit().promoteImage(repository, expectedDigest);
   const latestImage = `${repository}:latest`;
   runDocker(["pull", image], { stdio: "inherit" });
   runDocker(["tag", image, latestImage], { stdio: "inherit" });

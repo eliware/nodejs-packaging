@@ -2,11 +2,28 @@ import { expect, jest, test } from "@jest/globals";
 
 const runDocker = jest.fn();
 const publishImage = jest.fn();
+const promoteImage = jest.fn();
+jest.unstable_mockModule("../../../src/image/buildkit.mjs", () => ({
+  default: () => ({ promoteImage }),
+}));
 jest.unstable_mockModule("../../../src/image/docker.mjs", () => ({ default: runDocker }));
 jest.unstable_mockModule("../../../src/image/publish.mjs", () => ({ default: publishImage }));
 const { default: publishLatestImage } = await import("../../../src/image/publish/latest.mjs");
 
 const digest = `sha256:${"a".repeat(64)}`;
+
+test("promotes the registry digest through BuildKit without Docker", async () => {
+  const previous = process.env.NODEJS_IMAGE_BACKEND;
+  process.env.NODEJS_IMAGE_BACKEND = "buildkit";
+  promoteImage.mockReturnValue(digest);
+  try {
+    await expect(publishLatestImage("image:version", "image", digest)).resolves.toBe(digest);
+    expect(promoteImage).toHaveBeenCalledWith("image", digest);
+  } finally {
+    if (previous === undefined) delete process.env.NODEJS_IMAGE_BACKEND;
+    else process.env.NODEJS_IMAGE_BACKEND = previous;
+  }
+});
 
 test("updates latest after the versioned image has been published", async () => {
   publishImage.mockResolvedValue(digest);
