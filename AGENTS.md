@@ -37,3 +37,13 @@ Prevent repeated full-suite runs during development.
 Run the full `npm test` suite for final validation before a commit, milestone, or release.
 
 Run the full `npm test` suite for final validation before a commit.
+
+## GHCR publication
+
+Image: ghcr.io/eliware/nodejs-packaging
+
+Pull command: docker pull ghcr.io/eliware/nodejs-packaging:v24.0.0
+
+Supported tags: vMAJOR.MINOR.PATCH
+
+Deployment boundary: Publication does not deploy. Use an immutable version tag and record its SHA-256 digest.

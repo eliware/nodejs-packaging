@@ -105,7 +105,8 @@
     "id": "E-7101",
     "apply": [
       "general",
-      "application"
+      "application",
+      "ghcr-published"
     ]
   },
   "overrides": {
