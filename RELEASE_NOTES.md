@@ -9,6 +9,10 @@
 - The conductor can use BuildKit and registry tools for image builds and publication.
 - BuildKit builds reserve a shared worker Lease and update it during the build.
 
+### Fixed
+
+- BuildKit builds use Skopeo to resolve the CentOS digest without Docker.
+
 ### Changed
 
 - The project uses @eliware/common, @eliware/discord-webhook, and @eliware/test 24.0.0.

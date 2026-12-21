@@ -6,13 +6,14 @@ import imageDockerFixture from "../../test-fixtures/image-docker.mjs";
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 const spawnSync = jest.fn();
+const execFileSync = jest.fn();
 const publishLatestImageCommand = jest.fn(async () => {});
 const buildWithBuildkit = jest.fn(async () => {});
 jest.unstable_mockModule("../../src/image/buildkit.mjs", () => ({
   default: () => ({ buildWithBuildkit }),
 }));
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("node:child_process", () => ({ spawnSync }));
+jest.unstable_mockModule("node:child_process", () => ({ spawnSync, execFileSync }));
 jest.unstable_mockModule("../../src/image/publish/command.mjs", () => ({
   default: publishLatestImageCommand,
 }));
@@ -84,9 +85,10 @@ test("routes image builds through the configured BuildKit backend", async () => 
   await setup();
   const previous = process.env.NODEJS_IMAGE_BACKEND;
   process.env.NODEJS_IMAGE_BACKEND = "buildkit";
-  spawnSync.mockReturnValue({ status: 0, stdout: `sha256:${"d".repeat(64)}`, stderr: "" });
+  execFileSync.mockReturnValue(`sha256:${"d".repeat(64)}`);
   try {
     await main(["--version", version, "--push", "--defer-latest"]);
+    expect(execFileSync.mock.calls[0][0]).toBe("skopeo");
     expect(buildWithBuildkit).toHaveBeenCalledWith(
       expect.objectContaining({
         version,

@@ -227,6 +227,7 @@ The command writes image details to `artifacts/images/<version>/image.json`.
 ## Use BuildKit for image builds
 
 Set `NODEJS_IMAGE_BACKEND=buildkit` to select BuildKit. The default backend uses Docker.
+The image launcher uses Skopeo to resolve the CentOS digest without a Docker socket.
 Install `buildctl` and `skopeo` in the environment that runs the conductor.
 
 Set `BUILDKIT_TLS_CA`, `BUILDKIT_TLS_CERT`, and `BUILDKIT_TLS_KEY` to the certificate file paths.
