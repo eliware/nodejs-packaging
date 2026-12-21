@@ -12,7 +12,8 @@
 ### Fixed
 
 - The packaging container includes both validators for signed repository metadata.
-
+- The container includes GitHub CLI for private publication notices.
+- Recovery pushes repository changes before it promotes `latest`.
 - BuildKit builds use Skopeo to resolve the CentOS digest without Docker.
 
 ### Changed

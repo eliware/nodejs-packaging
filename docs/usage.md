@@ -225,6 +225,42 @@ Node.js, npm, and npx before it pushes both tags. Both tags point to the same im
 Use a digest reference to keep the image fixed.
 The command writes image details to `artifacts/images/<version>/image.json`.
 
+## Prepare the CronJob
+
+Keep the CronJob suspended until the deployment owner approves a scheduled run.
+The default command runs the preflight and then starts a wet run automatically.
+
+1. Use the versioned packaging image and record its digest.
+2. Provide a writable Git checkout at `NODEJS_REPOSITORY_ROOT`.
+3. Verify that `metadata/catalog.json` and `metadata/active-generation.json` identify the same active generation.
+4. Preserve the checkout and conductor state across pod replacements.
+5. Provide writable storage for temporary files, artifacts, and logs.
+6. Configure BuildKit and both types of Leases.
+7. For a dry check, override the command with `node bin/conductor.mjs --dry-run`.
+8. Check the plan and the saved run ID before you allow a wet run.
+
+The dry check reads upstream metadata and acquires the publication Lease.
+It does not test signing or write access to remote services.
+
+Before a wet run, verify signing access, Git authentication, registry access, and the Discord webhook.
+If you enable private notices, supply GitHub CLI credentials through a runtime secret such as `GH_TOKEN`.
+Limit queue access to reading repository metadata and reading and creating issues.
+Keep secrets outside Git and the build context.
+
+## Start after an interruption
+
+1. Stop new runs.
+2. Match the Lease holder to the run ID in the logs and `last-run.json`.
+3. Inspect the Git remote, active generation, registry digests, and worker status.
+4. Verify that the previous pod and all remote operations have stopped.
+5. If a Lease belongs to the stopped run, remove only that holder.
+6. Preserve the checkout, pending notices, and notice receipts.
+7. Repeat the dry check before an approved retry.
+
+A no-update run can keep `last-run.json` at `upstream-check` during image promotion.
+A missing log cannot show that a remote operation stopped.
+When a wet run passes, the conductor retries pending notices and checks the queue for duplicate digests.
+
 ## Use BuildKit for image builds
 
 Set `NODEJS_IMAGE_BACKEND=buildkit` to select BuildKit. The default backend uses Docker.
