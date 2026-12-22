@@ -34,6 +34,9 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.           |
 | `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                         |
 | `NODEJS_CONDUCTOR_STATE_ROOT`      | `/var/lib/eliware/nodejs-packaging/conductor` | Optional. Set the conductor lock and state path.                              |
+| `NODEJS_CONDUCTOR_LOG_ROOT`        | `artifacts/logs`                              | Optional. Set the directory for command logs.                                 |
+| `NODEJS_PUBLICATION_LEASE`         | None                                          | Required in Kubernetes. Set the publication Lease name.                       |
+| `NODEJS_PUBLICATION_NAMESPACE`     | None                                          | Required with the publication Lease. Set its namespace.                       |
 | `CHROME_BIN`                       | `/usr/bin/google-chrome`                      | Optional. Set the Chrome executable used to create release cards.             |
 | `CONDUCTOR_DISCORD_WEBHOOK`        | None                                          | Required for wet conductor runs when `DISCORD_WEBHOOK` is unset.              |
 | `DISCORD_WEBHOOK`                  | None                                          | Required for wet conductor runs when `CONDUCTOR_DISCORD_WEBHOOK` is unset.    |
@@ -90,7 +93,8 @@ Without a valid previous digest, it establishes a baseline without sending a not
 Keep the route unset until the host owner approves activation.
 
 The systemd timer starts daily at 13:00 UTC. This is 8:00 AM Eastern Standard Time and 9:00 AM Eastern Daylight Time.
-The unit runs a dry-run preflight before the wet run.
+The launcher starts a dry run followed by a wet run. Each run checks upstream versions and acquires its own lock.
+If the dry run passes, the launcher starts the wet run.
 
 Install and enable the timer:
 
@@ -267,6 +271,7 @@ Set `NODEJS_IMAGE_BACKEND=buildkit` to select BuildKit. The default backend uses
 The image launcher uses Skopeo to resolve the CentOS digest without a Docker socket.
 Install `buildctl` and `skopeo` in the environment that runs the conductor.
 
+The worker pool supplies `BUILDKIT_HOST` for each build. The connection helper requires a host.
 Set `BUILDKIT_TLS_CA`, `BUILDKIT_TLS_CERT`, and `BUILDKIT_TLS_KEY` to the certificate file paths.
 Use existing registry credentials through the client credential stores.
 Keep credential files outside the build context.
