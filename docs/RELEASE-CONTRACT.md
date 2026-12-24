@@ -37,7 +37,8 @@ Resolve `quay.io/centos/centos:stream10` to its digest. Build from that immutabl
 Copy the matching signed RPM from the active local repository generation into the image build context.
 Verify its repository checksum, RPM signature, package name, version, and architecture before installation.
 Install that local RPM in the image. Do not use the production HTTP repository while building an image.
-Run a Node.js version check before the image push.
+Run the Dockerfile Node.js version check before the image push.
+Require every Dockerfile check to pass before publishing the image.
 
 Record the image tag, registry digest, source release, base image digest, validation result, and provenance path.
 

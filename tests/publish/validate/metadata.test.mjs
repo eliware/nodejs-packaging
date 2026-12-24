@@ -95,6 +95,14 @@ test("accepts the seed catalog before the first stable release", () => {
   expect(ajv.validate(catalogSchema, seedCatalog)).toBe(true);
 });
 
+test("requires an image history list in every catalog", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  ajv.addSchema(imageRecordSchema);
+  const catalog = structuredClone(seedCatalog);
+  delete catalog.images;
+  expect(ajv.validate(catalogSchema, catalog)).toBe(false);
+});
+
 test("rejects inconsistent stable availability fields", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   ajv.addSchema(imageRecordSchema);
