@@ -1,6 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import updateLatestReport from "./latest.mjs";
+import updateLatestReport from "./publish/latest.mjs";
+import persistRunReport from "./publish/run.mjs";
 import reportRecordModule from "./record.mjs";
 
 const { createReportRecord } = reportRecordModule();
@@ -33,9 +32,7 @@ export default async function publishReport({
     baseUrl,
     imageSha256,
   });
-  const reportPath = path.join(repositoryRoot, "metadata/runs", runId, "release-report.json");
-  await mkdir(path.dirname(reportPath), { recursive: true });
-  await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  const reportPath = await persistRunReport({ repositoryRoot, runId, report });
   await updateLatestReport({ imagePath, repositoryRoot, report });
   return { cardUrl, reportPath, report };
 }

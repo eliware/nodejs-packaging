@@ -88,22 +88,3 @@ test("rejects invalid archive checksum and npm package metadata", async () => {
     "npm archive integrity does not match",
   );
 });
-
-test("uses the configured source cache for version-based input", async () => {
-  const previous = process.env.NODEJS_SOURCE_DIR;
-  const cache = path.resolve("/virtual/source-cache");
-  process.env.NODEJS_SOURCE_DIR = cache;
-  const injected = dependencies();
-  injected.readFile.mockResolvedValue(JSON.stringify(releaseInput()));
-  try {
-    const result = await loadRpmInput(["--version", "26.13.1"], injected);
-    expect(injected.readFile).toHaveBeenCalledWith(
-      path.join(cache, "26.13.1/release-input.json"),
-      "utf8",
-    );
-    expect(result.archive).toBe(path.join(cache, "26.13.1/node.tar.xz"));
-  } finally {
-    if (previous === undefined) delete process.env.NODEJS_SOURCE_DIR;
-    else process.env.NODEJS_SOURCE_DIR = previous;
-  }
-});

@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import memoryFilesystemFixture from "../../test-fixtures/memory-fs.mjs";
+import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
 
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
@@ -8,7 +8,7 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   ...fs,
   copyFile: (source, destination) => fs.cp(source, destination),
 }));
-const { default: updateLatestReport } = await import("../../src/report/latest.mjs");
+const { default: updateLatestReport } = await import("../../../src/report/publish/latest.mjs");
 
 test("updates the latest card and report pointers", async () => {
   const repositoryRoot = "/virtual/report-latest";

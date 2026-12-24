@@ -10,7 +10,7 @@ jest.unstable_mockModule("node:fs/promises", () => ({
 }));
 const { default: publishReport } = await import("../../src/report/publish.mjs");
 
-test("creates and persists a report record for the rendered card", async () => {
+test("coordinates report record, run persistence, and latest pointers", async () => {
   const repositoryRoot = "/virtual/report-publish";
   const imagePath = path.join(repositoryRoot, "metadata/runs/run-1/release-card.png");
   await fs.mkdir(path.dirname(imagePath), { recursive: true });
@@ -29,7 +29,6 @@ test("creates and persists a report record for the rendered card", async () => {
     changed: true,
     imageSha256: "card-sha256",
     baseUrl: "https://nodejs.example",
-    now: new Date("2026-11-19T12:00:00.000Z"),
   });
   expect(result).toMatchObject({
     cardUrl: "https://nodejs.example/metadata/runs/run-1/release-card.png",
@@ -42,4 +41,7 @@ test("creates and persists a report record for the rendered card", async () => {
     }),
   });
   await expect(fs.readFile(result.reportPath, "utf8")).resolves.toContain('"run_id": "run-1"');
+  await expect(
+    fs.readFile(path.join(repositoryRoot, "metadata/latest-release-report.json"), "utf8"),
+  ).resolves.toContain("release-report.json");
 });
