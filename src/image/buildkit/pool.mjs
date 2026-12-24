@@ -34,7 +34,12 @@ export default async function withBuilder(task, options = {}) {
         try {
           if (!lease("release")) throw new Error("BuildKit Lease ownership changed");
         } catch (releaseError) {
-          if (!taskError) taskError = releaseError;
+          if (taskError)
+            taskError = new AggregateError(
+              [taskError, releaseError],
+              "BuildKit task and Lease release both failed",
+            );
+          else taskError = releaseError;
         }
       }
       if (taskError) throw taskError;

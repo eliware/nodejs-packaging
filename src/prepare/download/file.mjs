@@ -10,7 +10,7 @@ export default async function saveDownloadedFile(body, destination, dependencies
   return withTemporaryFile(
     destination,
     async (temporaryPath) => {
-      await pipe(body, writeStream(temporaryPath, { mode: 0o600 }));
+      await pipe(body, writeStream(temporaryPath, { flags: "wx", mode: 0o600 }));
       await move(temporaryPath, destination);
     },
     dependencies,

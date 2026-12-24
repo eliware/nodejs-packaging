@@ -96,7 +96,13 @@ test("preserves the build error when releasing its failed worker also fails", as
       },
       { leaseFactory: () => lease, interval: () => 1, clear: jest.fn() },
     ),
-  ).rejects.toThrow("build failed");
+  ).rejects.toMatchObject({
+    message: "BuildKit task and Lease release both failed",
+    errors: [
+      expect.objectContaining({ message: "build failed" }),
+      expect.objectContaining({ message: "release unavailable" }),
+    ],
+  });
   expect(lease).toHaveBeenCalledWith("release");
 });
 

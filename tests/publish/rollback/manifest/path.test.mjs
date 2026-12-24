@@ -8,7 +8,7 @@ test("resolves paths inside the generation", () => {
   expect(resolveSafeManifestPath(root, "el10/node.rpm")).toBe(path.resolve(root, "el10/node.rpm"));
 });
 
-test.each(["/outside", "../outside", "dir/../outside", ".."])(
+test.each(["/outside", "../outside", "dir/../outside", "..", "..\\outside", "C:\\outside"])(
   "rejects unsafe generation path %s",
   (relative) => {
     expect(() => resolveSafeManifestPath(root, relative)).toThrow(
