@@ -26,6 +26,7 @@
 - Image records must match the published RPM checksum and repository generation.
 - Rollback rejects unsafe paths and preserves recovery data when activation fails.
 - Failed Lease renewals stop release work, and expired BuildKit worker Leases can be reclaimed.
+- The conductor pulls the live repository checkout after the staging push succeeds.
 
 ## 20.1.0 — 2026-12-18
 

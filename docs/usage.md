@@ -87,6 +87,7 @@ The repository sync checks only publication paths: `.generations/`, `el10/`, `ke
 `metadata/`, and `nodejs26.repo`. It skips the commit when those paths have no changes.
 The sync pushes the configured branch from the staging checkout. When `NODEJS_LIVE_REPOSITORY_ROOT`
 is set, it then runs `git pull --ff-only` in the live checkout.
+The conductor reports a failed run when the staging push or live checkout pull fails.
 
 Put both checkouts on storage that remains available across pod restarts. Configure the same remote
 and branch in both checkouts.

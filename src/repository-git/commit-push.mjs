@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import writeRepositoryOutput from "./output.mjs";
 import pullLiveRepository from "./pull-live.mjs";
 import createRepositoryGitCommand from "./command.mjs";
@@ -11,7 +12,7 @@ export default function commitAndPushRepository({
   userName,
   userEmail,
   generation,
-  run,
+  run = spawnSync,
 }) {
   const runGit = createRepositoryGitCommand(repositoryRoot, run);
   const paths = [".generations", "el10", "keys", "metadata", "nodejs26.repo"];

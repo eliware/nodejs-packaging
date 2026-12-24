@@ -171,11 +171,11 @@ test("pulls the live checkout after a successful staging push", () => {
   }
 });
 
-test("uses the Git process runner by default", () => {
+test("uses the Git process runner for staging and live checkouts by default", () => {
   spawnSync.mockReturnValue({ status: 0, stdout: "", stderr: "" });
   const log = jest.spyOn(console, "log").mockImplementation(() => {});
   try {
-    commitAndPushRepository(input());
+    commitAndPushRepository(input({ liveRepositoryRoot: "/virtual/live" }));
     expect(spawnSync).toHaveBeenNthCalledWith(
       1,
       "git",
@@ -196,6 +196,12 @@ test("uses the Git process runner by default", () => {
       "git",
       ["push", "origin", "main:main"],
       expect.any(Object),
+    );
+    expect(spawnSync).toHaveBeenNthCalledWith(
+      3,
+      "git",
+      ["pull", "--ff-only"],
+      expect.objectContaining({ cwd: "/virtual/live" }),
     );
   } finally {
     log.mockRestore();
