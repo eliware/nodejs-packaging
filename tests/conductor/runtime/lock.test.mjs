@@ -7,7 +7,7 @@ const fs = createMemoryFs();
 jest.unstable_mockModule("node:fs/promises", () => fs);
 const { default: conductorLock } = await import("../../../src/conductor/runtime/lock.mjs");
 
-test("acquires and releases a lock owned by the current run", async () => {
+test("acquires a lock owned by the current run", async () => {
   const stateRoot = "/virtual/lock-module";
   const lockPath = path.join(stateRoot, "lock");
   const lock = conductorLock({ stateRoot, runId: "run-1" });
@@ -15,26 +15,6 @@ test("acquires and releases a lock owned by the current run", async () => {
   await expect(fs.readFile(path.join(lockPath, "owner.json"), "utf8")).resolves.toContain(
     '"run_id": "run-1"',
   );
-  await expect(lock.releaseLock(lockPath)).resolves.toBe(true);
-  await expect(lock.releaseLock(lockPath)).resolves.toBe(false);
-});
-
-test("does not release locks owned by another run or process", async () => {
-  const stateRoot = "/virtual/lock-owner-mismatch";
-  const lockPath = path.join(stateRoot, "lock");
-  const lock = conductorLock({ stateRoot, runId: "run-1" });
-  await fs.mkdir(lockPath, { recursive: true });
-  await fs.writeFile(
-    path.join(lockPath, "owner.json"),
-    JSON.stringify({ run_id: "other-run", pid: process.pid }),
-  );
-  await expect(lock.releaseLock(lockPath)).resolves.toBe(false);
-  await fs.writeFile(
-    path.join(lockPath, "owner.json"),
-    JSON.stringify({ run_id: "run-1", pid: process.pid + 1 }),
-  );
-  await expect(lock.releaseLock(lockPath)).resolves.toBe(false);
-  await expect(fs.stat(lockPath)).resolves.toBeDefined();
 });
 
 test("recovers an exited owner and keeps a live owner lock held", async () => {
@@ -94,15 +74,6 @@ test("reports lock owner read and process inspection errors", async () => {
     },
   });
   await expect(inspectionError.acquireLock(lockPath)).rejects.toThrow("permission denied");
-
-  const releaseError = conductorLock({
-    stateRoot,
-    runId: "run-errors",
-    readOwner: async () => {
-      throw Object.assign(new Error("release owner read denied"), { code: "EACCES" });
-    },
-  });
-  await expect(releaseError.releaseLock(lockPath)).rejects.toThrow("release owner read denied");
 });
 
 test("propagates lock creation errors unrelated to an existing lock", async () => {
@@ -239,7 +210,6 @@ test("uses a unique stale-lock path when a previous recovery path exists", async
   await expect(fs.readFile(path.join(lockPath, "owner.json"), "utf8")).resolves.toContain(
     '"run_id": "run-1"',
   );
-  await lock.releaseLock(lockPath);
 });
 
 test("recovers a lock with a malformed process id", async () => {
@@ -249,7 +219,6 @@ test("recovers a lock with a malformed process id", async () => {
   await fs.writeFile(path.join(lockPath, "owner.json"), JSON.stringify({ pid: "invalid" }));
   const lock = conductorLock({ stateRoot, runId: "run-2" });
   await expect(lock.acquireLock(lockPath)).resolves.toBe(true);
-  await expect(lock.releaseLock(lockPath)).resolves.toBe(true);
 });
 
 test("propagates unexpected process inspection errors", async () => {

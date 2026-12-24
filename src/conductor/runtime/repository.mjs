@@ -1,5 +1,5 @@
 import getBaseImageDigest from "../../image/base-image.mjs";
-import waitForPublishedRelease from "./release-wait.mjs";
+import waitForPublishedRelease from "./release/wait.mjs";
 
 export default function conductorRepository({
   repositoryRoot,

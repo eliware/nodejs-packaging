@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import createConductorReleaseLock from "./release/lock.mjs";
 
 export default function conductorLock({
   stateRoot,
@@ -69,18 +70,8 @@ export default function conductorLock({
     return true;
   }
 
-  async function releaseLock(lockPath) {
-    let owner;
-    try {
-      owner = JSON.parse(await readOwner(path.join(lockPath, "owner.json"), "utf8"));
-    } catch (error) {
-      if (error.code === "ENOENT") return false;
-      throw error;
-    }
-    if (owner.run_id !== runId || owner.pid !== process.pid) return false;
-    await rm(lockPath, { recursive: true, force: true });
-    return true;
-  }
-
-  return { acquireLock, releaseLock };
+  return {
+    acquireLock,
+    releaseLock: createConductorReleaseLock({ runId, readOwner, removeLock: rm }),
+  };
 }

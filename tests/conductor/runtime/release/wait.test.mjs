@@ -1,12 +1,12 @@
 import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
+import memoryFilesystemFixture from "../../../../test-fixtures/memory-fs.mjs";
 
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 jest.unstable_mockModule("node:fs/promises", () => fs);
 const { default: waitForPublishedRelease } =
-  await import("../../../src/conductor/runtime/release-wait.mjs");
+  await import("../../../../src/conductor/runtime/release/wait.mjs");
 
 test("checks the local catalog after publishing", async () => {
   const repositoryRoot = "/virtual/release-wait";

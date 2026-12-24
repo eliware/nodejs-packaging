@@ -12,11 +12,17 @@ test("collects secret environment values and excludes ordinary settings", () => 
   ).toEqual(["https://discord.example/webhook/secret", "token-value"]);
 });
 
-test("collects each URL from a comma-delimited Discord webhook setting", () => {
+test("combines classified values with split Discord webhook values", () => {
   expect(
     collectSecretValues({
       CONDUCTOR_DISCORD_WEBHOOK:
         "https://discord.example/webhook/first, https://discord.example/webhook/second,,",
+      API_TOKEN: "token-value",
+      NODE_ENV: "production",
     }),
-  ).toEqual(["https://discord.example/webhook/first", "https://discord.example/webhook/second"]);
+  ).toEqual([
+    "https://discord.example/webhook/first",
+    "https://discord.example/webhook/second",
+    "token-value",
+  ]);
 });
