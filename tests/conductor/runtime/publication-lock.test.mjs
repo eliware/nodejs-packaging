@@ -151,6 +151,64 @@ test("reports renewal failures after releasing the Lease", async () => {
   expect(lease.spec.holderIdentity).toBe("");
 });
 
+test("reports both renewal and release conflicts", async () => {
+  let lease = { metadata: { resourceVersion: "1" }, spec: {} };
+  let renew;
+  let puts = 0;
+  read.mockReturnValue("token");
+  execute.mockImplementation((_command, args) => {
+    if (args.includes("PUT")) {
+      puts += 1;
+      if (puts > 1) return "{}\n409";
+      lease = JSON.parse(args[args.indexOf("--data-binary") + 1]);
+    }
+    return `${JSON.stringify(lease)}\n200`;
+  });
+  const lock = publicationLock({
+    ...settings,
+    interval: (callback) => {
+      renew = callback;
+      return 8;
+    },
+  });
+  await lock.acquireLock();
+  renew();
+  await expect(lock.releaseLock()).rejects.toMatchObject({
+    message: "Publication lock ownership changed",
+    errors: [
+      expect.objectContaining({ message: "Publication lock ownership changed" }),
+      expect.objectContaining({ message: "Publication lock ownership changed" }),
+    ],
+  });
+});
+
+test("reports renewal failure when another actor already cleared the holder", async () => {
+  let renew;
+  let gets = 0;
+  let lease = { metadata: { resourceVersion: "1" }, spec: {} };
+  read.mockReturnValue("token");
+  execute.mockImplementation((_command, args) => {
+    if (args.includes("GET")) {
+      gets += 1;
+      if (gets === 2) return "{}\n403";
+      if (gets === 3) lease = { ...lease, spec: { holderIdentity: "" } };
+      return `${JSON.stringify(lease)}\n200`;
+    }
+    lease = JSON.parse(args[args.indexOf("--data-binary") + 1]);
+    return `${JSON.stringify(lease)}\n200`;
+  });
+  const lock = publicationLock({
+    ...settings,
+    interval: (callback) => {
+      renew = callback;
+      return 10;
+    },
+  });
+  await lock.acquireLock();
+  renew();
+  await expect(lock.releaseLock()).rejects.toThrow("API status 403");
+});
+
 test.each(["missing", "changed", "conflict"])(
   "stops renewing after a %s Lease update failure",
   async (failure) => {

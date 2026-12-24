@@ -69,14 +69,25 @@ export default function publicationLock({
   async function releaseLock() {
     if (renewalTimer) clear(renewalTimer);
     renewalTimer = undefined;
-    const lease = request("GET");
-    if (!lease) throw new Error("Publication lock ownership changed");
-    if (!lease.spec?.holderIdentity) return false;
-    if (lease.spec.holderIdentity !== runId) throw new Error("Publication lock ownership changed");
-    lease.spec.holderIdentity = "";
-    lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
-    if (!request("PUT", lease)) throw new Error("Publication lock ownership changed");
-    if (renewalError) throw renewalError;
+    const previousRenewalError = renewalError;
+    try {
+      const lease = request("GET");
+      if (!lease) throw new Error("Publication lock ownership changed");
+      if (!lease.spec?.holderIdentity) {
+        if (previousRenewalError) throw previousRenewalError;
+        return false;
+      }
+      if (lease.spec.holderIdentity !== runId)
+        throw new Error("Publication lock ownership changed");
+      lease.spec.holderIdentity = "";
+      lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
+      if (!request("PUT", lease)) throw new Error("Publication lock ownership changed");
+    } catch (releaseError) {
+      if (previousRenewalError)
+        throw new AggregateError([previousRenewalError, releaseError], releaseError.message);
+      throw releaseError;
+    }
+    if (previousRenewalError) throw previousRenewalError;
     return true;
   }
 

@@ -6,6 +6,9 @@ const root = "/virtual/generation";
 
 test("resolves paths inside the generation", () => {
   expect(resolveSafeManifestPath(root, "el10/node.rpm")).toBe(path.resolve(root, "el10/node.rpm"));
+  expect(resolveSafeManifestPath("virtual/generation", "el10/node.rpm")).toBe(
+    path.resolve("virtual/generation/el10/node.rpm"),
+  );
 });
 
 test.each(["/outside", "../outside", "dir/../outside", "..", "..\\outside", "C:\\outside"])(

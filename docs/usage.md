@@ -296,7 +296,7 @@ The conductor compares the published digest with the registry digest. It updates
 the verified digest after the repository push.
 
 BuildKit exports an unpublished image to temporary storage when you omit `--push`.
-The command removes that temporary output after the build. The image record remains available.
+The command removes that temporary output after the build. The image record contains metadata only.
 
 Do not enable scheduled runs until publication locking and isolated validation pass.
 
