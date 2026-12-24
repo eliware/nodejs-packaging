@@ -2,12 +2,10 @@ import { expect, jest, test } from "@jest/globals";
 
 const execute = jest.fn();
 const read = jest.fn();
-jest.unstable_mockModule("node:child_process", () => ({ execFileSync: execute }));
-jest.unstable_mockModule("node:fs", () => ({ readFileSync: read }));
 const { default: publicationLock } =
   await import("../../../src/conductor/runtime/publication-lock.mjs");
 
-const settings = { runId: "run-1", namespace: "packaging", name: "publication" };
+const settings = { runId: "run-1", namespace: "packaging", name: "publication", execute, read };
 
 test("requires a valid dedicated Lease identity", () => {
   for (const changes of [
@@ -18,6 +16,12 @@ test("requires a valid dedicated Lease identity", () => {
     { runId: "" },
   ])
     expect(() => publicationLock({ ...settings, ...changes })).toThrow("requires a namespace");
+});
+
+test("uses the system Lease tools when no dependencies are provided", () => {
+  expect(() =>
+    publicationLock({ runId: "run-1", namespace: "packaging", name: "publication" }),
+  ).not.toThrow();
 });
 
 test("serializes writers and preserves the resource version", async () => {

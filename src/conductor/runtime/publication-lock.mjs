@@ -1,56 +1,18 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import createPublicationLeaseRequest from "./publication-lease/request.mjs";
 
-export default function publicationLock({
-  runId,
-  namespace,
-  name,
-  execute = execFileSync,
-  read = readFileSync,
-}) {
+export default function publicationLock({ runId, namespace, name, execute, read }) {
   const label = /^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?$/;
   if (!label.test(namespace || "") || !label.test(name || "") || !runId)
     throw new Error("Publication lock requires a namespace, Lease name, and run ID");
 
-  const directory = "/var/run/secrets/kubernetes.io/serviceaccount";
-  const url = `https://kubernetes.default.svc/apis/coordination.k8s.io/v1/namespaces/${namespace}/leases/${name}`;
-
-  function request(method, body) {
-    const token = read(`${directory}/token`, "utf8").trim();
-    const args = [
-      "-q",
-      "--silent",
-      "--show-error",
-      "--noproxy",
-      "*",
-      "--max-time",
-      "4",
-      "--cacert",
-      `${directory}/ca.crt`,
-      "-H",
-      "@-",
-      "-H",
-      "Content-Type: application/json",
-      "-X",
-      method,
-    ];
-    if (body) args.push("--data-binary", JSON.stringify(body));
-    args.push(url, "-w", "\n%{http_code}");
-    const response = execute("curl", args, {
-      input: `Authorization: Bearer ${token}\n`,
-      encoding: "utf8",
-      stdio: "pipe",
-    });
-    const split = response.lastIndexOf("\n");
-    const status = response.slice(split + 1);
-    if (status === "409") return null;
-    if (status !== "200" && status !== "201")
-      throw new Error(`Publication Lease API status ${status}`);
-    const lease = JSON.parse(response.slice(0, split));
-    if (!lease.metadata?.resourceVersion)
-      throw new Error("Publication Lease has no resource version");
-    return lease;
-  }
+  const request = createPublicationLeaseRequest({
+    namespace,
+    name,
+    execute: execute || execFileSync,
+    read: read || readFileSync,
+  });
 
   async function acquireLock() {
     const lease = request("GET");

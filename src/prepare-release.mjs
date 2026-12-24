@@ -1,5 +1,3 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import discoverLatestRelease from "./discover/release.mjs";
 import discoverLatestNpm from "./discover/npm.mjs";
 import resolveReleaseVersion from "./prepare/release-source.mjs";
@@ -11,8 +9,9 @@ import writeReleaseRecord from "./prepare/record.mjs";
 import prepareReleaseDirectories from "./prepare/directories.mjs";
 import loadPrepareArguments from "./prepare/arguments.mjs";
 import writePrepareReleaseOutput from "./prepare-release/output.mjs";
+import resolveProjectRoot from "./prepare/root-path.mjs";
 export default async function main(argv = process.argv.slice(2), dependencies = {}) {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const root = resolveProjectRoot(import.meta.url);
   const keyConfig = await loadReleaseKeyConfig(root);
   const outputRoot = resolveSourceDirectory(root, process.env.NODEJS_SOURCE_DIR);
   const discoverRelease =

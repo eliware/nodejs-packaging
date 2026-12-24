@@ -1,4 +1,5 @@
 import createBuildkitTools from "./buildkit/tools.mjs";
+import createBuildkitRegistry from "./buildkit/registry.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import createImageRecordData from "./record-data.mjs";
@@ -7,7 +8,7 @@ import resolveImageOutputPath from "./output-path.mjs";
 import withBuilder from "./buildkit/pool.mjs";
 import runBuild from "./buildkit/run.mjs";
 
-const { runImageTool, buildkitConnection, registryDigest, promoteImage } = createBuildkitTools();
+const { runImageTool, buildkitConnection } = createBuildkitTools();
 
 async function buildWithBuildkit(input, dependencies = {}) {
   const run = dependencies.run || runImageTool;
@@ -82,9 +83,13 @@ async function buildWithBuildkit(input, dependencies = {}) {
   let registry = null;
   if (pushImage) {
     registry = metadata["containerimage.digest"];
-    if (!/^sha256:[a-f0-9]{64}$/.test(registry || "") || registryDigest(image, run) !== registry)
+    const registryTools = createBuildkitRegistry(run);
+    if (
+      !/^sha256:[a-f0-9]{64}$/.test(registry || "") ||
+      registryTools.registryDigest(image) !== registry
+    )
       throw new Error("BuildKit image digest does not match the registry");
-    if (!deferLatest) promoteImage(target.image, registry, run);
+    if (!deferLatest) registryTools.promoteImage(target.image, registry);
   }
   const record = createImageRecordData({
     target,
@@ -100,5 +105,13 @@ async function buildWithBuildkit(input, dependencies = {}) {
 }
 
 export default function createBuildkit() {
-  return { runImageTool, buildkitConnection, registryDigest, promoteImage, buildWithBuildkit };
+  return {
+    runImageTool,
+    buildkitConnection,
+    registryDigest: (image, run = runImageTool) =>
+      createBuildkitRegistry(run).registryDigest(image),
+    promoteImage: (repository, digest, run = runImageTool) =>
+      createBuildkitRegistry(run).promoteImage(repository, digest),
+    buildWithBuildkit,
+  };
 }
