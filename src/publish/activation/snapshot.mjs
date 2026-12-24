@@ -1,4 +1,5 @@
 import { cp, lstat, readlink, rename, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 
 export default async function createActivationSnapshot(destinations, inspectPointer = lstat) {
   const previous = new Map();
@@ -8,7 +9,7 @@ export default async function createActivationSnapshot(destinations, inspectPoin
       if ((await inspectPointer(destination)).isSymbolicLink())
         previous.set(destination, { type: "symlink", target: await readlink(destination) });
       else {
-        const backup = `${destination}.rollback-${process.pid}`;
+        const backup = `${destination}.rollback-${process.pid}-${randomUUID()}`;
         await rm(backup, { recursive: true, force: true });
         await cp(destination, backup, { recursive: true });
         previous.set(destination, { type: "path", backup });

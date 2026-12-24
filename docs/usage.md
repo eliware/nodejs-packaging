@@ -30,7 +30,12 @@ Set these environment variables when their defaults do not match the host:
 | Variable                           | Default                                       | Requirement and use                                                            |
 | ---------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
 | `NODEJS_REPOSITORY_ROOT`           | `/var/eliware/nodejs-repository`              | Optional. Set the local repository Git checkout path.                          |
+| `NODEJS_REPOSITORY_URL`            | `https://nodejs.eliware.org`                  | Optional. Set the published repository URL used in release reports.            |
 | `NODEJS_LIVE_REPOSITORY_ROOT`      | None                                          | Optional. Set the mounted live Git checkout path to pull after staging pushes. |
+| `NODEJS_IMAGE_BACKEND`             | `docker`                                      | Optional. Set `buildkit` to use the BuildKit worker pool.                      |
+| `BUILDKIT_TLS_CA`                  | None                                          | Required for BuildKit. Set the CA certificate file path.                       |
+| `BUILDKIT_TLS_CERT`                | None                                          | Required for BuildKit. Set the client certificate file path.                   |
+| `BUILDKIT_TLS_KEY`                 | None                                          | Required for BuildKit. Set the client key file path.                           |
 | `NODEJS_SIGNING_KEY`               | None                                          | Required for publication. Set the 40-character signing key fingerprint.        |
 | `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.            |
 | `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                          |
@@ -47,7 +52,7 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_REPOSITORY_GIT_USER_EMAIL` | `nodejs-release@eliware.org`                  | Optional. Set the commit author email for repository data.                     |
 | `NODEJS_CONDUCTOR_LOG_DIR`         | Set by the conductor                          | Internal. Names the directory for command logs.                                |
 | `NODEJS_CONDUCTOR_RUN_ID`          | Set by the conductor                          | Internal. Identifies the active run and its published logs.                    |
-| `NODEJS_CONDUCTOR_SERVICE`         | Unset                                         | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`.  |
+| `NODEJS_CONDUCTOR_SERVICE`         | `false`                                       | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`.  |
 
 The systemd unit sets the repository path, state path, and Chrome path in its unit file.
 The unit reads environment values from `/etc/eliware/nodejs-packaging/release.env`.
@@ -246,7 +251,8 @@ The default command runs the preflight and then starts a wet run automatically.
 8. Check the plan and the saved run ID before you allow a wet run.
 
 The dry check reads upstream metadata and acquires the publication Lease.
-It does not test signing or write access to remote services.
+It makes read requests to Node.js, npm, and the CentOS image registry.
+It does not test signing or write access to Git, the image registry, or Discord.
 
 Before a wet run, verify signing access, Git authentication, registry access, and all Discord webhooks.
 Keep secrets outside Git and the build context.

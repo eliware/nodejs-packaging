@@ -10,6 +10,13 @@ export default function imageDockerFixture({ spawnSync, baseDigest, version, reg
             stdout: JSON.stringify([{ RepoDigests: [baseDigest] }]),
           }
         );
+      if (args[0] === "image" && args[2]?.includes("centos10-node26:"))
+        return {
+          status: 0,
+          stdout: JSON.stringify([
+            { RepoDigests: [`ghcr.io/eliware/centos10-node26@${registryDigest}`] },
+          ]),
+        };
       if (args[0] === "build") return overrides.build || { status: 0 };
       if (args[0] === "run") {
         const commandName = args[args.indexOf("--entrypoint") + 1];
@@ -34,6 +41,17 @@ export default function imageDockerFixture({ spawnSync, baseDigest, version, reg
     spawnSync.mockImplementation((command, args) => {
       if (args[0] === "image" && args[2] === "quay.io/centos/centos:stream10")
         return { status: 0, stdout: JSON.stringify([{ RepoDigests: [baseDigest] }]), stderr: "" };
+      if (args[0] === "image" && args[2]?.includes("centos10-node26:"))
+        return {
+          status: 0,
+          stdout: JSON.stringify([
+            {
+              Id: "sha256:local",
+              RepoDigests: [`ghcr.io/eliware/centos10-node26@${registryDigest}`],
+            },
+          ]),
+          stderr: "",
+        };
       if (args[0] === "image" && args[2] !== "quay.io/centos/centos:stream10")
         return { status: 0, stdout: JSON.stringify([{ Id: "sha256:local" }]), stderr: "" };
       if (args[0] === "run") {

@@ -14,7 +14,7 @@ Keep implementation modules in `src/`, launchers in `bin/`, tests in `tests/`, a
 
 ## Development
 
-Use Node.js 26 or later and native ESM for maintained JavaScript modules.
+Use Node.js 26 and native ESM for maintained JavaScript modules.
 
 ## Validation
 

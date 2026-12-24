@@ -38,3 +38,42 @@ test("restores symbolic links through the pointer writer", async () => {
   expect(await snapshot.restore({ restorePointer })).toEqual([]);
   await expect(fs.readlink(pointer)).resolves.toBe(originalTarget);
 });
+
+test("keeps rollback backups separate for overlapping snapshots", async () => {
+  const root = "/virtual/overlapping-activation-snapshots";
+  const destination = path.join(root, "catalog.json");
+  await fs.mkdir(root, { recursive: true });
+  await fs.writeFile(destination, "original");
+  const first = await createActivationSnapshot([destination]);
+  await fs.writeFile(destination, "first update");
+  const second = await createActivationSnapshot([destination]);
+  await fs.writeFile(destination, "second update");
+
+  expect(await first.restore({ restorePointer: jest.fn() })).toEqual([]);
+  await expect(fs.readFile(destination, "utf8")).resolves.toBe("original");
+  await second.cleanup();
+});
+
+test("ignores duplicate destinations and reports restore failures", async () => {
+  const root = "/virtual/activation-snapshot-branches";
+  const destination = path.join(root, "stable");
+  await fs.mkdir(root, { recursive: true });
+  await fs.symlink("./generation", destination);
+  const snapshot = await createActivationSnapshot([destination, destination]);
+  const restoreError = new Error("restore failed");
+  expect(
+    await snapshot.restore({
+      restorePointer: async () => {
+        throw restoreError;
+      },
+    }),
+  ).toEqual([restoreError]);
+  await snapshot.cleanup();
+
+  const inspectFailure = Object.assign(new Error("inspect failed"), { code: "EACCES" });
+  await expect(
+    createActivationSnapshot([path.join(root, "blocked")], async () => {
+      throw inspectFailure;
+    }),
+  ).rejects.toBe(inspectFailure);
+});

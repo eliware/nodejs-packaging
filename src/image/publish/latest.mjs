@@ -7,6 +7,10 @@ export default async function publishLatestImage(image, repository, expectedDige
     return createBuildkit().promoteImage(repository, expectedDigest);
   const latestImage = `${repository}:latest`;
   runDocker(["pull", image], { stdio: "inherit" });
+  const inspect = runDocker(["image", "inspect", image], { encoding: "utf8" });
+  const repoDigests = JSON.parse(inspect.stdout)[0]?.RepoDigests || [];
+  if (!repoDigests.includes(`${repository}@${expectedDigest}`))
+    throw new Error(`versioned image digest does not match ${expectedDigest}`);
   runDocker(["tag", image, latestImage], { stdio: "inherit" });
   const latestDigest = await publishImage(latestImage);
   if (latestDigest !== expectedDigest)

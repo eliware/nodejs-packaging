@@ -26,6 +26,9 @@ test("promotes the registry digest through BuildKit without Docker", async () =>
 });
 
 test("updates latest after the versioned image has been published", async () => {
+  runDocker.mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({
+    stdout: JSON.stringify([{ RepoDigests: [`ghcr.io/eliware/centos10-node26@${digest}`] }]),
+  });
   publishImage.mockResolvedValue(digest);
   await expect(
     publishLatestImage(
@@ -38,6 +41,10 @@ test("updates latest after the versioned image has been published", async () => 
     stdio: "inherit",
   });
   expect(runDocker).toHaveBeenCalledWith(
+    ["image", "inspect", "ghcr.io/eliware/centos10-node26:26.13.1"],
+    { encoding: "utf8" },
+  );
+  expect(runDocker).toHaveBeenCalledWith(
     ["tag", "ghcr.io/eliware/centos10-node26:26.13.1", "ghcr.io/eliware/centos10-node26:latest"],
     { stdio: "inherit" },
   );
@@ -45,6 +52,9 @@ test("updates latest after the versioned image has been published", async () => 
 });
 
 test("rejects a latest tag that points to another digest", async () => {
+  runDocker.mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({
+    stdout: JSON.stringify([{ RepoDigests: [`ghcr.io/eliware/centos10-node26@${digest}`] }]),
+  });
   publishImage.mockResolvedValueOnce("sha256:other");
   await expect(
     publishLatestImage(
@@ -53,4 +63,28 @@ test("rejects a latest tag that points to another digest", async () => {
       digest,
     ),
   ).rejects.toThrow("latest image digest sha256:other does not match");
+});
+
+test("rejects a version tag that does not match the catalog digest", async () => {
+  runDocker.mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({
+    stdout: JSON.stringify([{ RepoDigests: ["ghcr.io/eliware/centos10-node26@sha256:other"] }]),
+  });
+  await expect(
+    publishLatestImage(
+      "ghcr.io/eliware/centos10-node26:26.13.1",
+      "ghcr.io/eliware/centos10-node26",
+      digest,
+    ),
+  ).rejects.toThrow(`versioned image digest does not match ${digest}`);
+});
+
+test("rejects an inspected image without registry digests", async () => {
+  runDocker.mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({ stdout: "[{}]" });
+  await expect(
+    publishLatestImage(
+      "ghcr.io/eliware/centos10-node26:26.13.1",
+      "ghcr.io/eliware/centos10-node26",
+      digest,
+    ),
+  ).rejects.toThrow(`versioned image digest does not match ${digest}`);
 });
