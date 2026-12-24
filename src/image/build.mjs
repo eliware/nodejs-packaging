@@ -1,20 +1,18 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import loadLocalRelease from "../repository/local-release.mjs";
 import runDocker from "./docker.mjs";
-import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
 import publishLatestImageCommand from "./publish/command.mjs";
 import publishBuiltImage from "./docker/publish.mjs";
 import verifyBuiltImage from "./docker/runtime-check.mjs";
-import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
 import createBuildkit from "./buildkit.mjs";
 import runImageBackend from "./backend.mjs";
-export default async function main(argv = process.argv.slice(2)) {
+import loadImageBuildInputs from "./build/inputs.mjs";
+import resolveImageBuildBase from "./build/base.mjs";
+export default async function main(argv) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const { args, version, pushImage } = parseImageArguments(argv);
 
@@ -27,31 +25,13 @@ export default async function main(argv = process.argv.slice(2)) {
     return;
   }
 
-  const { publishedRelease, generationId, rpmPath } = await loadLocalRelease(
+  const { publishedRelease, generationId, rpmData, publicKeyData } = await loadImageBuildInputs(
     repositoryRoot,
     version,
   );
-  const [rpmData, publicKeyData] = await Promise.all([
-    readFile(rpmPath),
-    readFile(path.join(repositoryRoot, "keys/RPM-GPG-KEY-ELIWARE-NODEJS")),
-  ]);
-  const rpmSha256 = createHash("sha256").update(rpmData).digest("hex");
-  if (rpmSha256 !== publishedRelease.package.sha256)
-    throw new Error("local RPM checksum does not match the active repository catalog");
-
-  if (!/^[a-f0-9]{64}$/.test(publishedRelease.source?.sha256 || ""))
-    throw new Error("local release does not provide a valid source checksum");
   const image = `${target.image}:${version}`;
-  const baseImage = "quay.io/centos/centos:stream10";
-  const baseDigest = await getBaseImageDigest({
-    baseImage,
-    ...createBaseImageCommands(runDocker),
-  });
   const expectedBaseDigest = args.get("base-digest");
-  if (expectedBaseDigest && baseDigest !== expectedBaseDigest)
-    throw new Error(
-      `CentOS base image changed during the conductor run: expected ${expectedBaseDigest}, found ${baseDigest}`,
-    );
+  const { baseImage, baseDigest } = await resolveImageBuildBase(expectedBaseDigest);
   const context = await mkdtemp(path.join(os.tmpdir(), "centos10-node26-image-"));
   try {
     await runImageBackend({

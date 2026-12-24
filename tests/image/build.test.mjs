@@ -48,15 +48,6 @@ const catalog = {
   },
   active_generation: "generation-1",
 };
-test("uses process arguments when no argument list is supplied", async () => {
-  const argv = process.argv;
-  process.argv = [process.execPath, "build-image.mjs", "--version", "25.0.0"];
-  try {
-    await expect(main()).rejects.toThrow("pass a stable Node.js 26 version with --version");
-  } finally {
-    process.argv = argv;
-  }
-});
 async function setup(repositoryRoot = path.join(process.cwd(), "test-repository")) {
   const root = process.cwd();
   await fs.mkdir(path.join(root, "build-config"), { recursive: true });
