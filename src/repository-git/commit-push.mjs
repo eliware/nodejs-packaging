@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
 import writeRepositoryOutput from "./output.mjs";
 import pullLiveRepository from "./pull-live.mjs";
+import createRepositoryGitCommand from "./command.mjs";
 
 export default function commitAndPushRepository({
   repositoryRoot,
@@ -10,19 +10,9 @@ export default function commitAndPushRepository({
   userName,
   userEmail,
   generation,
-  run = spawnSync,
+  run,
 }) {
-  const runGit = (args) => {
-    const result = run("git", args, {
-      cwd: repositoryRoot,
-      encoding: "utf8",
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0)
-      throw new Error(`git ${args[0]} failed: ${result.stderr || result.stdout}`);
-    return result;
-  };
+  const runGit = createRepositoryGitCommand(repositoryRoot, run);
   const paths = [".generations", "el10", "keys", "metadata", "nodejs26.repo"];
   const status = runGit(["status", "--porcelain=v1", "--", ...paths]);
   let commitOutput = "";

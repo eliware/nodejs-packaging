@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import parseConductorMode from "./config/mode.mjs";
+import createConductorRunId from "./config/run-id.mjs";
 
 export default function createConductorConfig(argv, env, root) {
   const { dryRun } = parseConductorMode(argv);
@@ -18,6 +18,6 @@ export default function createConductorConfig(argv, env, root) {
     dryRun,
     stateRoot,
     lockPath: path.join(stateRoot, "lock"),
-    runId: `${new Date().toISOString().replace(/[-:.TZ]/g, "")}-${randomUUID().slice(0, 8)}`,
+    runId: createConductorRunId(),
   };
 }

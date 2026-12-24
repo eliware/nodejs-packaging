@@ -7,9 +7,9 @@ import loadLocalRelease from "../repository/local-release.mjs";
 import runDocker from "./docker.mjs";
 import getBaseImageDigest from "./base-image.mjs";
 import buildImage from "./build-image.mjs";
-import publishImage from "./publication.mjs";
 import publishLatestImageCommand from "./publish/command.mjs";
-import verifyImageRuntime from "./runtime/check.mjs";
+import publishBuiltImage from "./publish/run.mjs";
+import verifyBuiltImage from "./runtime/verify.mjs";
 import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
 import createBuildkit from "./buildkit.mjs";
@@ -87,14 +87,14 @@ export default async function main(argv = process.argv.slice(2)) {
           context,
         });
 
-        verifyImageRuntime({
+        verifyBuiltImage({
           runDocker,
           image,
           version,
           npmVersion: publishedRelease.npm.version,
         });
 
-        await publishImage({
+        await publishBuiltImage({
           image,
           target,
           pushImage,

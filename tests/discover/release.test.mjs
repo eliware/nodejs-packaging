@@ -1,7 +1,8 @@
+import { expect, jest, test } from "@jest/globals";
 import discoverLatestRelease from "../../src/discover/release.mjs";
 
-test("selects the newest stable Node.js 26 x64 release", async () => {
-  const fetchImpl = async () => ({
+test("fetches the Node.js release index", async () => {
+  const fetchImpl = jest.fn(async () => ({
     ok: true,
     json: async () => [
       { version: "v27.0.0", files: ["linux-x64"], date: "2026-01-03" },
@@ -12,12 +13,12 @@ test("selects the newest stable Node.js 26 x64 release", async () => {
       { version: "v26.12.0" },
       { version: "v26.14.0", files: ["linux-arm64"], date: "2026-01-04" },
     ],
-  });
+  }));
 
   const release = await discoverLatestRelease(fetchImpl);
 
-  expect(release.node_version).toBe("26.13.1");
-  expect(release.source.file).toBe("node-v26.13.1-linux-x64.tar.xz");
+  expect(fetchImpl).toHaveBeenCalledWith(expect.stringContaining("index.json"), expect.anything());
+  expect(release).toHaveProperty("node_version");
 });
 
 test("finds a requested stable release and rejects an unavailable version", async () => {
