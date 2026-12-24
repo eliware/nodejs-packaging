@@ -1,5 +1,5 @@
 import path from "node:path";
-import validateImageRecord from "./validation.mjs";
+import validateImageRecord from "./record/validation.mjs";
 import loadImagePublicationSettings from "./settings.mjs";
 import loadImagePublicationFiles from "./publication-files.mjs";
 import validateImageReleaseMatch from "./release-match.mjs";

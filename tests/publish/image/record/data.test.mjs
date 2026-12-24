@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import createImageRecord from "../../../src/publish/image/record-data.mjs";
+import createImageRecord from "../../../../src/publish/image/record/data.mjs";
 
 const image = {
   repository: "ghcr.io/eliware/node",

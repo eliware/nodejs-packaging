@@ -1,4 +1,4 @@
-import collectProcessOutput from "../output.mjs";
+import collectProcessOutput from "./output.mjs";
 import createProcessFailure from "../failure.mjs";
 import spawnCommandProcess from "./spawn.mjs";
 

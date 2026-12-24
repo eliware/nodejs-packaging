@@ -20,6 +20,11 @@ jest.unstable_mockModule("node:fs", () => ({
 }));
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync }));
 const { default: generateReleaseReport } = await import("../../src/report/generate.mjs");
+const { default: releaseReport } = await import("../../src/release-report.mjs");
+
+test("exports the report generator from the release-report entrypoint", () => {
+  expect(releaseReport).toBe(generateReleaseReport);
+});
 
 async function setup() {
   const root = process.cwd();

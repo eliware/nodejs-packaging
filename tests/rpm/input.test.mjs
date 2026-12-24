@@ -57,9 +57,6 @@ test("rejects missing, invalid, and unsupported release inputs", async () => {
   await expect(
     loadRpmInput(["--version", "26.13.1"], dependencies(releaseInput({ node_version: "27.0.0" }))),
   ).rejects.toThrow("stable Node.js 26 version");
-  await expect(
-    loadRpmInput(["--version", "26.13.1"], dependencies(releaseInput({ target: {} }))),
-  ).rejects.toThrow("does not target CentOS Stream 10");
 });
 
 test("rejects invalid archive checksum and npm package metadata", async () => {

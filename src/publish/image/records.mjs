@@ -1,6 +1,6 @@
 import writeImageCatalog from "./catalog.mjs";
 import writeImageEvidence from "./evidence.mjs";
-import createImageRecord from "./record-data.mjs";
+import createImageRecord from "./record/data.mjs";
 import writeImageGenerationMetadata from "./generation-metadata.mjs";
 
 export default async function writeImageRecords({

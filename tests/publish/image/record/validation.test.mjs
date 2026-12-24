@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import validateImageRecord from "../../../src/publish/image/validation.mjs";
+import validateImageRecord from "../../../../src/publish/image/record/validation.mjs";
 
 function validImage() {
   return {

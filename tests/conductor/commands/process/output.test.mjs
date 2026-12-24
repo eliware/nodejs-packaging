@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { expect, jest, test } from "@jest/globals";
-import collectProcessOutput from "../../../src/conductor/commands/output.mjs";
+import collectProcessOutput from "../../../../src/conductor/commands/process/output.mjs";
 
 test("collects child streams and dispatches each chunk", () => {
   const child = new EventEmitter();
