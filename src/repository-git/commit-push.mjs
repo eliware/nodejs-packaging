@@ -1,6 +1,7 @@
 import writeRepositoryOutput from "./output.mjs";
 import pullLiveRepository from "./pull-live.mjs";
 import createRepositoryGitCommand from "./command.mjs";
+import hasRepositoryChanges from "./changes.mjs";
 
 export default function commitAndPushRepository({
   repositoryRoot,
@@ -16,7 +17,7 @@ export default function commitAndPushRepository({
   const paths = [".generations", "el10", "keys", "metadata", "nodejs26.repo"];
   const status = runGit(["status", "--porcelain=v1", "--", ...paths]);
   let commitOutput = "";
-  if (!status.stdout.trim()) {
+  if (!hasRepositoryChanges(status.stdout)) {
     console.log("[repo-git] no repository publication changes. Nothing to commit.");
   } else {
     runGit(["add", "--all", "--", ...paths]);

@@ -1,4 +1,5 @@
 import versionTools from "./version.mjs";
+import createReleaseRecord from "./release/record.mjs";
 
 const { compareReleaseVersions, parseReleaseVersion } = versionTools();
 
@@ -20,20 +21,5 @@ export default function selectNodeRelease(releases, requestedVersion = null) {
         : "Node.js release index has no stable Node.js 26 x64 release",
     );
 
-  const version = latest.release.version.slice(1);
-  const directory = `https://nodejs.org/dist/${latest.release.version}/`;
-  return {
-    metadata_version: "0.1.0",
-    schema: 1,
-    node_version: version,
-    released: latest.release.date,
-    source: {
-      file: `node-v${version}-linux-x64.tar.xz`,
-      url: `${directory}node-v${version}-linux-x64.tar.xz`,
-      checksums_file: "SHASUMS256.txt",
-      checksums_url: `${directory}SHASUMS256.txt`,
-      signature_file: "SHASUMS256.txt.sig",
-      signature_url: `${directory}SHASUMS256.txt.sig`,
-    },
-  };
+  return createReleaseRecord(latest.release);
 }
