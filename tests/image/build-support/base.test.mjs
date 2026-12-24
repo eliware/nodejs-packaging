@@ -1,8 +1,11 @@
 import { expect, jest, test } from "@jest/globals";
 
 const getBaseImageDigest = jest.fn(async () => "image@sha256:abc");
-jest.unstable_mockModule("../../../src/image/base-image.mjs", () => ({ default: getBaseImageDigest }));
-const { default: resolveImageBuildBase } = await import("../../../src/image/build/base.mjs");
+jest.unstable_mockModule("../../../src/image/base-image.mjs", () => ({
+  default: getBaseImageDigest,
+}));
+const { default: resolveImageBuildBase } =
+  await import("../../../src/image/build-support/base.mjs");
 
 test("resolves the pinned CentOS base image", async () => {
   await expect(resolveImageBuildBase()).resolves.toEqual({

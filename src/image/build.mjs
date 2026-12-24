@@ -10,8 +10,8 @@ import verifyBuiltImage from "./docker/runtime-check.mjs";
 import parseImageArguments from "./arguments.mjs";
 import createBuildkit from "./buildkit.mjs";
 import runImageBackend from "./backend.mjs";
-import loadImageBuildInputs from "./build/inputs.mjs";
-import resolveImageBuildBase from "./build/base.mjs";
+import loadImageBuildInputs from "./build-support/inputs.mjs";
+import resolveImageBuildBase from "./build-support/base.mjs";
 export default async function main(argv) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const { args, version, pushImage } = parseImageArguments(argv);
