@@ -15,7 +15,11 @@ export default async function runConductorBoundary({
     failure = error;
     const failureState = getFailureState();
     setFailureExitStatus();
-    await reportFailure({ error, ...failureState, log });
+    try {
+      await reportFailure({ error, ...failureState, log });
+    } catch (reportError) {
+      log.error(`[conductor] failure reporting failed: ${reportError.message}`);
+    }
   } finally {
     try {
       await cleanup();

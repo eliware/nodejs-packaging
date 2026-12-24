@@ -69,12 +69,12 @@ test("repairs a missing image record when upstream versions match", () => {
   expect(result.reason).toBe("image-publication-repair");
 });
 
-test("does not assume the base image changed when its published digest is missing", () => {
+test("builds an image when its published base digest is missing", () => {
   const result = plan({ publishedBaseImageDigest: null });
-  expect(result.baseImageUpdate).toBe(false);
-  expect(result.buildImage).toBe(false);
-  expect(result.noOp).toBe(true);
-  expect(result.reason).toBe("no-updates");
+  expect(result.baseImageUpdate).toBe(true);
+  expect(result.buildImage).toBe(true);
+  expect(result.noOp).toBe(false);
+  expect(result.reason).toBe("base-image-update");
 });
 
 test("builds an image when the base digest exists but the image digest does not", () => {

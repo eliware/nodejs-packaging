@@ -21,14 +21,26 @@ export default function imagePublicationFixture(fs) {
       path.join(oldRoot, "metadata/catalog.json"),
       JSON.stringify({
         stable: {
-          latest: { node_version: "26.13.1" },
+          latest: {
+            node_version: "26.13.1",
+            generation_id: "generation-1",
+            package: { sha256: "c".repeat(64) },
+          },
           items: [{ node_version: "26.13.1" }],
         },
       }),
     );
     await fs.writeFile(
       path.join(root, "metadata/catalog.json"),
-      JSON.stringify({ stable: { latest: { node_version: "26.13.1" } } }),
+      JSON.stringify({
+        stable: {
+          latest: {
+            node_version: "26.13.1",
+            generation_id: "generation-1",
+            package: { sha256: "c".repeat(64) },
+          },
+        },
+      }),
     );
     await fs.writeFile(
       path.join(oldRoot, "metadata/release-manifest.json"),

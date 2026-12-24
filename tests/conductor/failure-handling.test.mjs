@@ -86,6 +86,25 @@ test("logs cleanup failures after reporting the workflow failure", async () => {
   }
 });
 
+test("keeps cleanup running when failure reporting also fails", async () => {
+  const cleanup = jest.fn();
+  const reportFailure = jest.fn().mockRejectedValue(new Error("notification failed"));
+  const log = { error: jest.fn() };
+  await runConductorBoundary({
+    run: async () => {
+      throw new Error("release failed");
+    },
+    getFailureState: () => ({}),
+    cleanup,
+    reportFailure,
+    log,
+  });
+  expect(cleanup).toHaveBeenCalled();
+  expect(log.error).toHaveBeenCalledWith(
+    "[conductor] failure reporting failed: notification failed",
+  );
+});
+
 test.each([
   { dryRun: true, service: undefined },
   { dryRun: false, service: "true" },

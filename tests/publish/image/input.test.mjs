@@ -42,17 +42,25 @@ test("uses the default repository root when no path is configured", async () => 
   await fs.mkdir(path.join(root, "metadata"), { recursive: true });
   await fs.writeFile(
     path.join(root, "metadata/active-generation.json"),
-    JSON.stringify({ generation: "generation-default" }),
+    JSON.stringify({ generation: "generation-1" }),
   );
   await fs.writeFile(
     path.join(root, "metadata/catalog.json"),
-    JSON.stringify({ stable: { latest: { node_version: "26.13.1" } } }),
+    JSON.stringify({
+      stable: {
+        latest: {
+          node_version: "26.13.1",
+          generation_id: "generation-1",
+          package: { sha256: "c".repeat(64) },
+        },
+      },
+    }),
   );
   const result = await loadImagePublicationInput([recordPath], {
     NODEJS_SIGNING_KEY: "A".repeat(40),
   });
   expect(result.repositoryRoot).toBe(root);
-  expect(result.oldRoot).toBe(path.join(root, ".generations/generation-default"));
+  expect(result.oldRoot).toBe(path.join(root, ".generations/generation-1"));
 });
 
 test("rejects invalid image evidence", async () => {

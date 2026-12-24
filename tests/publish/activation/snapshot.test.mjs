@@ -77,3 +77,18 @@ test("ignores duplicate destinations and reports restore failures", async () => 
     }),
   ).rejects.toBe(inspectFailure);
 });
+
+test("cleans earlier backups when a later snapshot fails", async () => {
+  const root = "/virtual/activation-snapshot-cleanup";
+  const existing = path.join(root, "catalog.json");
+  const blocked = path.join(root, "blocked");
+  await fs.mkdir(root, { recursive: true });
+  await fs.writeFile(existing, "original");
+  await expect(
+    createActivationSnapshot([existing, blocked], async (target) => {
+      if (target === blocked) throw Object.assign(new Error("blocked"), { code: "EACCES" });
+      return fs.lstat(target);
+    }),
+  ).rejects.toMatchObject({ code: "EACCES" });
+  await expect(fs.readdir(root)).resolves.toEqual(["catalog.json"]);
+});

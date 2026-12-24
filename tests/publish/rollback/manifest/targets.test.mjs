@@ -28,10 +28,10 @@ test("rejects invalid entries and unsafe filesystem targets", async () => {
       jest.fn(),
     ),
   ).rejects.toThrow("generation manifest contains an invalid file entry");
-  const getLstat = jest.fn(async () => ({
-    isDirectory: () => true,
-    isSymbolicLink: () => true,
-  }));
+  const getLstat = jest
+    .fn(async () => ({ isDirectory: () => true, isSymbolicLink: () => false }))
+    .mockResolvedValueOnce({ isDirectory: () => true, isSymbolicLink: () => false })
+    .mockResolvedValueOnce({ isDirectory: () => true, isSymbolicLink: () => true });
   await expect(
     validateManifestTarget(
       "/virtual/generation",

@@ -46,3 +46,29 @@ test("handles conflicts and API errors", () => {
   expect(readToken).toHaveBeenCalledWith("/credentials/token", "utf8");
   expect(() => action("claim")).toThrow("Lease API status 403");
 });
+
+test("reclaims an expired worker Lease", () => {
+  let lease = {
+    metadata: { resourceVersion: "42" },
+    spec: {
+      holderIdentity: "stopped-owner",
+      acquireTime: "2020-01-01T00:00:00.000Z",
+      renewTime: "2020-01-01T00:00:00.000Z",
+      leaseDurationSeconds: 90,
+    },
+  };
+  read.mockReturnValue("token\n");
+  execute.mockImplementation((_command, args) => {
+    if (args.includes("PUT")) lease = JSON.parse(args[args.indexOf("--data-binary") + 1]);
+    return `${JSON.stringify(lease)}\n200`;
+  });
+  expect(builderLease("buildkit-1", "new-owner")("claim")).toBe(true);
+  expect(lease.spec.holderIdentity).toBe("new-owner");
+});
+
+test("does not claim a worker Lease without expiry evidence", () => {
+  const lease = { metadata: { resourceVersion: "42" }, spec: { holderIdentity: "unknown-owner" } };
+  read.mockReturnValue("token\n");
+  execute.mockReturnValue(`${JSON.stringify(lease)}\n200`);
+  expect(builderLease("buildkit-1", "new-owner")("claim")).toBe(false);
+});

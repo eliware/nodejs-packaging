@@ -36,7 +36,15 @@ test("rejects non-files and changed file contents", async () => {
   await expect(
     validateManifestFiles(root, [entry], {
       ...dependencies(),
-      lstat: jest.fn(async () => ({ size: 4, isFile: () => false })),
+      lstat: jest
+        .fn(async () => ({
+          size: 4,
+          isDirectory: () => true,
+          isSymbolicLink: () => false,
+          isFile: () => false,
+        }))
+        .mockResolvedValueOnce({ isDirectory: () => true, isSymbolicLink: () => false })
+        .mockResolvedValueOnce({ size: 4, isFile: () => false }),
     }),
   ).rejects.toThrow("generation file is not a regular file");
   await expect(
@@ -49,16 +57,24 @@ test("rejects non-files and changed file contents", async () => {
 
 test("rejects manifest paths through symbolic link directories", async () => {
   const entry = { path: "linked/file.rpm", sha256: hash, size: 4 };
-  const lstat = jest.fn(async () => ({
-    size: 4,
-    isFile: () => true,
-    isDirectory: () => true,
-    isSymbolicLink: () => true,
-  }));
+  const lstat = jest
+    .fn(async () => ({
+      size: 4,
+      isFile: () => true,
+      isDirectory: () => true,
+      isSymbolicLink: () => true,
+    }))
+    .mockResolvedValueOnce({ isDirectory: () => true, isSymbolicLink: () => false })
+    .mockResolvedValueOnce({
+      size: 4,
+      isFile: () => true,
+      isDirectory: () => true,
+      isSymbolicLink: () => true,
+    });
   await expect(validateManifestFiles(root, [entry], { ...dependencies(), lstat })).rejects.toThrow(
     "generation file has an unsafe parent directory",
   );
-  expect(lstat).toHaveBeenCalledTimes(1);
+  expect(lstat).toHaveBeenCalledTimes(2);
 });
 
 test("uses filesystem defaults to validate manifest files", async () => {

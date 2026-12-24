@@ -10,7 +10,7 @@ Install Docker, GnuPG, RPM build tools, `createrepo_c`, and Google Chrome.
 
 The pipeline packages the official Node.js Linux x64 binary archive. It does not compile Node.js from source.
 The packaging host needs network access to Node.js, npm, CentOS, GHCR, and GitHub for repository pushes.
-Knit deploys repository pushes to `dev`. Image builds use only the local repository checkout.
+Knit handles notifications for repository events. Image builds use only the local repository checkout.
 
 ## Development and validation
 
@@ -291,7 +291,7 @@ If the build fails or renewal fails, the backend retains the Lease.
 Before you remove the reservation, verify that the previous build and export have stopped.
 The backend waits 60 seconds when all workers have reservations.
 
-The image build checks Node.js, npm, and npx inside the image before publication.
+The Dockerfile checks Node.js, npm, and npx inside the image during each backend build.
 The conductor compares the published digest with the registry digest. It updates `latest` from
 the verified digest after the repository push.
 
@@ -316,7 +316,7 @@ All writers must use the same Lease.
 
 The lock uses the Kubernetes resource version to prevent concurrent claims.
 The conductor refuses to start in Kubernetes without a publication Lease.
-The lock has no automatic expiry. A remote operation can continue after the client stops.
+The publication Lease expires 90 seconds after its last renewal. A remote operation can continue after the client stops.
 
 If a run stops before it releases the lock, verify that no writer or remote operation remains active.
 After that verification, remove the holder from the Lease before you start a run.
