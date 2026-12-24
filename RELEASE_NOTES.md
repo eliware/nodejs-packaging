@@ -4,25 +4,28 @@
 
 ### Added
 
-- The repository supports a containerized release conductor and GHCR image publication.
-- The image builder can use shared BuildKit workers reserved by renewable Kubernetes Leases.
-- Kubernetes publication runs use a shared Lease and durable run state.
-- Repository sync can pull a completed staging push into a separate live checkout.
-
-### Fixed
-
-- Image publication validates the pushed registry digest.
-- BuildKit resolves CentOS base digests with Skopeo and uses separate registry tools.
-- Recovery pushes repository changes before it updates the GHCR `latest` tag.
-- Production installs include metadata validators, and rollback rejects paths outside a generation.
+- The conductor runs in a versioned container published to `ghcr.io/eliware/nodejs-packaging` after tests pass.
+- The image pipeline supports remote buildkit workers and `skopeo` without a docker socket.
+- Kubernetes runs use a publication Lease and durable run state.
+- A separate live repository checkout can receive a fast-forward pull after the staging push succeeds.
+- The conductor can send each notification to multiple configured discord webhooks.
 
 ### Changed
 
-- The project uses @eliware/common and @eliware/discord-webhook 25.0.1 and @eliware/test 25.0.0.
-- The conductor supports separate log storage and a startup preflight before wet runs.
-- The conductor sends notifications to distinct configured Discord webhook URLs and no longer creates GitHub issue notices.
-- The release guide documents CronJob recovery and BuildKit configuration.
-- The live repository pull uses fast-forward-only behavior after the staging push succeeds.
+- For a container run, set `NODEJS_REPOSITORY_ROOT` to a staging checkout on durable storage.
+- To sync a live checkout, set `NODEJS_LIVE_REPOSITORY_ROOT`. The staging push no longer triggers a knit deployment.
+- The container workflow publishes versioned conductor images. It does not deploy those images.
+- Image builds check Node.js, npm, and npx before publication and verify the registry digest.
+- The conductor writes run state and logs to configurable paths and starts wet work only after its preflight passes.
+
+### Fixed
+
+- A wet no-op verifies the versioned image digest before it updates `latest`.
+- Image records must match the published RPM checksum and repository generation.
+- Rollback rejects unsafe paths and preserves recovery data when activation fails.
+- Failed Lease renewals stop release work, and expired buildkit worker Leases can be reclaimed.
+- The conductor no longer creates github issue notices for image publication.
+- The packaging workflow no longer uses knit to deploy repository pushes.
 
 ## 20.1.0 — 2026-12-18
 

@@ -22,7 +22,7 @@ Obsolete the previous `eliware-nodejs26` package during upgrade.
 Include npm 12 or later in the same RPM as the initial npm command.
 Keep npm updates and global package data under `/var/lib/eliware/nodejs26/global`.
 
-Set the RPM version to the upstream Node.js version. Set its release to the Eliware package revision.
+Set the RPM version to the upstream Node.js version. Set its release to the eliware package revision.
 Use the package name `eliware-node26` so DNF can distinguish it from CentOS AppStream `nodejs26`.
 Include the bundled npm version in the RPM release so DNF detects npm-only updates.
 
@@ -41,6 +41,12 @@ Run the Dockerfile Node.js version check before the image push.
 Require every Dockerfile check to pass before publishing the image.
 
 Record the image tag, registry digest, source release, base image digest, validation result, and provenance path.
+
+## Conductor container
+
+Publish `ghcr.io/eliware/nodejs-packaging:v<version>` from a matching package version tag.
+Run `npm test` before you publish the conductor container. Record its SHA-256 digest.
+Container publication does not deploy the conductor or runtime image.
 
 ## Repository layout
 
@@ -91,4 +97,4 @@ The signed release manifest records each published log path and SHA-256 digest. 
 
 Redact output with `redactText` from `@eliware/common`. Do not record command environments or command arguments.
 
-Do not use GitHub Actions to build Node.js RPMs. Keep signing keys and webhook values outside Git.
+Do not use github actions to build Node.js RPMs. Keep signing keys and webhook values outside Git.

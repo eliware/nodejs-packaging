@@ -25,6 +25,7 @@ The conductor checks stable Node.js 26, npm, and the CentOS Stream 10 base image
 
 It builds an RPM and image when Node.js or npm changes. It reuses the RPM when only the base image changes.
 It skips RPM and image builds when all checked inputs match. Wet no-op runs also update the GHCR `latest` tag.
+On a matching version tag, the workflow tests and publishes the conductor container to GHCR. It does not deploy the container.
 
 ## Requirements
 
@@ -48,7 +49,7 @@ Follow [AGENTS.md](AGENTS.md) when contributing changes.
 
 ## Testing
 
-Run `npm test` for tests, lint checks, format checks, dependency checks, and Eliware conventions.
+Run `npm test` for tests, lint checks, format checks, dependency checks, and eliware conventions.
 Run `npm test -- tests/conductor.test.mjs` to run one focused test file.
 
 ## Troubleshooting

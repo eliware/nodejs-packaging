@@ -9,12 +9,12 @@ Run the pipeline on a CentOS Stream 10 x86_64 host. Install Node.js 26 or later 
 Install Docker, GnuPG, RPM build tools, `createrepo_c`, and Google Chrome.
 
 The pipeline packages the official Node.js Linux x64 binary archive. It does not compile Node.js from source.
-The packaging host needs network access to Node.js, npm, CentOS, GHCR, and GitHub for repository pushes.
-Knit handles notifications for repository events. Image builds use only the local repository checkout.
+The packaging host needs network access to Node.js, npm, CentOS, GHCR, and github for repository pushes.
+Image builds use only the local repository checkout.
 
 ## Development and validation
 
-Run `npm test` for Jest tests, lint, format, dependency, and Eliware convention checks.
+Run `npm test` for Jest tests, lint, format, dependency, and eliware convention checks.
 Run `npm test -- tests/conductor.test.mjs` to run one focused test file.
 Run `npm test -- tests/conductor.test.mjs tests/prepare-release.test.mjs` to run multiple test files.
 Run `npm run lint`, `npm run format:check`, or `npm run audit` to run one validation stage.
@@ -32,10 +32,10 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_REPOSITORY_ROOT`           | `/var/eliware/nodejs-repository`              | Optional. Set the local repository Git checkout path.                          |
 | `NODEJS_REPOSITORY_URL`            | `https://nodejs.eliware.org`                  | Optional. Set the published repository URL used in release reports.            |
 | `NODEJS_LIVE_REPOSITORY_ROOT`      | None                                          | Optional. Set the mounted live Git checkout path to pull after staging pushes. |
-| `NODEJS_IMAGE_BACKEND`             | `docker`                                      | Optional. Set `buildkit` to use the BuildKit worker pool.                      |
-| `BUILDKIT_TLS_CA`                  | None                                          | Required for BuildKit. Set the CA certificate file path.                       |
-| `BUILDKIT_TLS_CERT`                | None                                          | Required for BuildKit. Set the client certificate file path.                   |
-| `BUILDKIT_TLS_KEY`                 | None                                          | Required for BuildKit. Set the client key file path.                           |
+| `NODEJS_IMAGE_BACKEND`             | `docker`                                      | Optional. Set `buildkit` to use the buildkit worker pool.                      |
+| `BUILDKIT_TLS_CA`                  | None                                          | Required for buildkit. Set the CA certificate file path.                       |
+| `BUILDKIT_TLS_CERT`                | None                                          | Required for buildkit. Set the client certificate file path.                   |
+| `BUILDKIT_TLS_KEY`                 | None                                          | Required for buildkit. Set the client key file path.                           |
 | `NODEJS_SIGNING_KEY`               | None                                          | Required for publication. Set the 40-character signing key fingerprint.        |
 | `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.            |
 | `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                          |
@@ -52,7 +52,7 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_REPOSITORY_GIT_USER_EMAIL` | `nodejs-release@eliware.org`                  | Optional. Set the commit author email for repository data.                     |
 | `NODEJS_CONDUCTOR_LOG_DIR`         | Set by the conductor                          | Internal. Names the directory for command logs.                                |
 | `NODEJS_CONDUCTOR_RUN_ID`          | Set by the conductor                          | Internal. Identifies the active run and its published logs.                    |
-| `NODEJS_CONDUCTOR_SERVICE`         | `false`                                       | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`.  |
+| `NODEJS_CONDUCTOR_SERVICE`         | Unset                                         | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`.  |
 
 The systemd unit sets the repository path, state path, and Chrome path in its unit file.
 The unit reads environment values from `/etc/eliware/nodejs-packaging/release.env`.
@@ -115,6 +115,22 @@ sudo systemctl enable --now nodejs-packaging.timer
 Check the timer and unit with `systemctl list-timers nodejs-packaging.timer` and `systemctl status nodejs-packaging.service`.
 Read unit logs with `journalctl -u nodejs-packaging.service`.
 
+## Publish the conductor container
+
+The tagged-container workflow runs when you push a version tag that matches `package.json.version`.
+For example, tag version `25.0.0` as `v25.0.0`.
+The workflow runs `npm test`, builds the conductor container, and publishes it to GHCR.
+
+Pull the versioned conductor image with this command:
+
+```sh
+docker pull ghcr.io/eliware/nodejs-packaging:v25.0.0
+```
+
+Record the digest from the workflow summary when you deploy the container.
+The workflow does not deploy the container or runtime image.
+The `.knit/deploy.yaml` configuration runs no deployment commands for pushes or tags.
+
 ## Run release commands manually
 
 Find the newest stable Node.js 26 release:
@@ -166,7 +182,9 @@ The publisher signs the RPM, repository metadata, release manifest, and provenan
 It activates a complete immutable generation after validation.
 
 Commit and push changed repository data with the standalone launcher `node bin/commit-publish-repository.mjs`.
-On the packaging VM, a push triggers Knit to deploy changes to `dev` and its Gluster-backed production repository files.
+Set `NODEJS_LIVE_REPOSITORY_ROOT` to a separate clean Git checkout when you want the launcher to sync live data.
+After the staging push succeeds, the launcher runs `git pull --ff-only` in that checkout.
+The launcher does not deploy repository data through knit.
 
 ## Install the RPM
 
@@ -246,7 +264,7 @@ The default command runs the preflight and then starts a wet run automatically.
 3. Verify that `metadata/catalog.json` and `metadata/active-generation.json` identify the same active generation.
 4. Preserve the checkout and conductor state across pod replacements.
 5. Provide writable storage for temporary files, artifacts, and logs.
-6. Configure BuildKit and both types of Leases.
+6. Configure the publication Lease. Configure buildkit worker Leases only when you select buildkit.
 7. For a dry check, override the command with `node bin/conductor.mjs --dry-run`.
 8. Check the plan and the saved run ID before you allow a wet run.
 
@@ -271,10 +289,10 @@ A no-update run can keep `last-run.json` at `upstream-check` during image promot
 A missing log cannot show that a remote operation stopped.
 Check the saved run state and active repository generation before you retry a wet run.
 
-## Use BuildKit for image builds
+## Use buildkit for image builds
 
-Set `NODEJS_IMAGE_BACKEND=buildkit` to select BuildKit. The default backend uses Docker.
-The image launcher uses Skopeo to resolve the CentOS digest without a Docker socket.
+Set `NODEJS_IMAGE_BACKEND=buildkit` to select buildkit. The default backend uses docker.
+The image launcher uses `skopeo` to resolve the CentOS digest without a docker socket.
 Install `buildctl` and `skopeo` in the environment that runs the conductor.
 
 The worker pool supplies `BUILDKIT_HOST` for each build. The connection helper requires a host.
@@ -282,20 +300,21 @@ Set `BUILDKIT_TLS_CA`, `BUILDKIT_TLS_CERT`, and `BUILDKIT_TLS_KEY` to the certif
 Use existing registry credentials through the client credential stores.
 Keep credential files outside the build context.
 
-The backend claims one of the three BuildKit Leases in the `arc-build` namespace.
-It renews the Lease every 15 seconds while the build runs.
+The backend claims one of three buildkit worker Leases in the `arc-build` namespace.
+It renews the Lease every 15 seconds and sets a 90-second expiry.
 The Kubernetes account needs permission to read and update those Leases.
 The backend reads the token and CA from `/var/run/secrets/kubernetes.io/serviceaccount`.
 
-If the build fails or renewal fails, the backend retains the Lease.
-Before you remove the reservation, verify that the previous build and export have stopped.
+If a build fails while renewal works, the backend releases the Lease.
+If renewal fails, the backend stops the build and leaves the Lease until it expires.
+Before you remove an expired reservation, verify that the previous build and export have stopped.
 The backend waits 60 seconds when all workers have reservations.
 
 The Dockerfile checks Node.js, npm, and npx inside the image during each backend build.
 The conductor compares the published digest with the registry digest. It updates `latest` from
 the verified digest after the repository push.
 
-BuildKit exports an unpublished image to temporary storage when you omit `--push`.
+Buildkit exports an unpublished image to temporary storage when you omit `--push`.
 The command removes that temporary output after the build. The image record contains metadata only.
 
 Do not enable scheduled runs until publication locking and isolated validation pass.
