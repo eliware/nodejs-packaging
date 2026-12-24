@@ -21,15 +21,16 @@ export default function conductorRuntime({
     });
   }
 
+  const state = conductorState({ stateRoot, runId });
   return {
-    ...conductorState({ stateRoot, runId }),
+    ...state,
     ...conductorRepository({
       repositoryRoot,
       baseImage,
       runCommand: commands.runCommand,
       runCommandCapture: commands.runCommandCapture,
     }),
-    ...conductorCommands({ root, commands, runId }),
+    ...conductorCommands({ root, commands, runId, signal: state.signal }),
     checkpoint,
   };
 }

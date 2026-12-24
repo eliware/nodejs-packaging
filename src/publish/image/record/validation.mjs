@@ -5,14 +5,12 @@ export default function validateImageRecord(image) {
     typeof image === "object" &&
     image.validation === "passed" &&
     image.published === true &&
-    typeof image.repository === "string" &&
-    image.repository.length > 0 &&
+    image.repository === "ghcr.io/eliware/centos10-node26" &&
     typeof image.tag === "string" &&
     /^26\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(image.tag) &&
     image.source_release === image.tag &&
     /^sha256:[a-f0-9]{64}$/.test(image.digest || "") &&
-    typeof image.base_image === "string" &&
-    image.base_image.length > 0 &&
+    image.base_image === "quay.io/centos/centos:stream10" &&
     typeof image.base_image_digest === "string" &&
     image.base_image_digest.length > 0 &&
     checksum.test(image.rpm_sha256 || "") &&

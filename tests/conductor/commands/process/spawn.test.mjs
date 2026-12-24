@@ -23,3 +23,14 @@ test("uses an injected process spawner", () => {
     stdio: undefined,
   });
 });
+
+test("passes an abort signal to the child process", () => {
+  const signal = new AbortController().signal;
+  spawnCommandProcess("node", [], { signal });
+  expect(spawn).toHaveBeenCalledWith("node", [], {
+    cwd: undefined,
+    env: undefined,
+    stdio: undefined,
+    signal,
+  });
+});

@@ -58,3 +58,18 @@ test("adds per-run log paths when the conductor supplies a run identifier", asyn
     }),
   );
 });
+
+test("passes the publication lock signal to child commands", async () => {
+  const signal = new AbortController().signal;
+  const runCommand = jest.fn();
+  const runCommandCapture = jest.fn();
+  const commands = conductorCommands({
+    root: "/workspace",
+    signal,
+    commands: { runCommand, runCommandCapture },
+  });
+  await commands.runNode("bin/example.mjs");
+  await commands.runNodeCapture("bin/example.mjs");
+  expect(runCommand.mock.calls[0][2].signal).toBe(signal);
+  expect(runCommandCapture.mock.calls[0][2].signal).toBe(signal);
+});

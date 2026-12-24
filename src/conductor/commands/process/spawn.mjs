@@ -5,5 +5,6 @@ export default function spawnCommandProcess(command, args, options) {
     cwd: options.cwd,
     env: options.env,
     stdio: options.stdio,
+    ...(options.signal ? { signal: options.signal } : {}),
   });
 }

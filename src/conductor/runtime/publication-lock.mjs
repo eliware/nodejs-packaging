@@ -23,6 +23,7 @@ export default function publicationLock({
   });
   let renewalTimer;
   let renewalError;
+  const leaseController = new AbortController();
 
   function leaseExpired(spec) {
     const renewedAt = Date.parse(spec?.renewTime || spec?.acquireTime || "");
@@ -59,6 +60,7 @@ export default function publicationLock({
         renewLock();
       } catch (error) {
         renewalError = error;
+        leaseController.abort(error);
       }
     }, 15000);
     return true;
@@ -68,8 +70,9 @@ export default function publicationLock({
     if (renewalTimer) clear(renewalTimer);
     renewalTimer = undefined;
     const lease = request("GET");
-    if (!lease || lease.spec?.holderIdentity !== runId)
-      throw new Error("Publication lock ownership changed");
+    if (!lease) throw new Error("Publication lock ownership changed");
+    if (!lease.spec?.holderIdentity) return false;
+    if (lease.spec.holderIdentity !== runId) throw new Error("Publication lock ownership changed");
     lease.spec.holderIdentity = "";
     lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
     if (!request("PUT", lease)) throw new Error("Publication lock ownership changed");
@@ -77,5 +80,5 @@ export default function publicationLock({
     return true;
   }
 
-  return { acquireLock, releaseLock };
+  return { acquireLock, releaseLock, signal: leaseController.signal };
 }

@@ -61,6 +61,7 @@ test("serializes writers and preserves the resource version", async () => {
   await expect(second.acquireLock()).resolves.toBe(true);
   await expect(first.releaseLock()).rejects.toThrow("ownership changed");
   await expect(second.releaseLock()).resolves.toBe(true);
+  await expect(second.releaseLock()).resolves.toBe(false);
 });
 
 test("reclaims expired holders and renews an owned Lease", async () => {
@@ -94,6 +95,7 @@ test("reclaims expired holders and renews an owned Lease", async () => {
   expect(lease.spec.holderIdentity).toBe("run-1");
   expect(lease.spec.leaseDurationSeconds).toBe(90);
   renew();
+  expect(lock.signal.aborted).toBe(false);
   expect(lease.spec.renewTime).not.toBe("2000-01-01T00:00:00.000000Z");
   await expect(lock.releaseLock()).resolves.toBe(true);
   expect(clear).toHaveBeenCalledWith(7);
@@ -144,6 +146,7 @@ test("reports renewal failures after releasing the Lease", async () => {
   await lock.acquireLock();
   failRenew = true;
   renew();
+  expect(lock.signal.aborted).toBe(true);
   await expect(lock.releaseLock()).rejects.toThrow("API status 403");
   expect(lease.spec.holderIdentity).toBe("");
 });

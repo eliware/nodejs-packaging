@@ -30,10 +30,12 @@ export default async function withBuilder(task, options = {}) {
         taskError = error;
       }
       clear(timer);
-      try {
-        if (!lease("release")) throw new Error("BuildKit Lease ownership changed");
-      } catch (releaseError) {
-        if (!taskError) taskError = releaseError;
+      if (!renewalError) {
+        try {
+          if (!lease("release")) throw new Error("BuildKit Lease ownership changed");
+        } catch (releaseError) {
+          if (!taskError) taskError = releaseError;
+        }
       }
       if (taskError) throw taskError;
       return result;

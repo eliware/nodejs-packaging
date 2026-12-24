@@ -49,7 +49,7 @@ test("aborts on renewal failure and keeps the lease for recovery", async () => {
       },
     ),
   ).rejects.toThrow("Lease ownership changed");
-  expect(lease.mock.calls).toEqual([["claim"], ["renew"], ["release"]]);
+  expect(lease.mock.calls).toEqual([["claim"], ["renew"]]);
   expect(clear).toHaveBeenCalledWith(1);
 });
 
@@ -84,7 +84,23 @@ test("releases the worker after a build task fails", async () => {
   expect(lease.mock.calls).toEqual([["claim"], ["release"]]);
 });
 
-test("releases the lease after a failed build and after a renewal error", async () => {
+test("preserves the build error when releasing its failed worker also fails", async () => {
+  const lease = jest.fn((action) => {
+    if (action === "release") throw new Error("release unavailable");
+    return true;
+  });
+  await expect(
+    withBuilder(
+      async () => {
+        throw new Error("build failed");
+      },
+      { leaseFactory: () => lease, interval: () => 1, clear: jest.fn() },
+    ),
+  ).rejects.toThrow("build failed");
+  expect(lease).toHaveBeenCalledWith("release");
+});
+
+test("keeps the lease after renewal failure and releases it after a build failure", async () => {
   let renew;
   const lease = jest.fn((action) => {
     if (action === "renew") throw new Error("API unavailable");
@@ -104,19 +120,21 @@ test("releases the lease after a failed build and after a renewal error", async 
       },
     ),
   ).rejects.toThrow("API unavailable");
+  expect(lease).not.toHaveBeenCalledWith("release");
+  const failedBuildLease = jest.fn(() => true);
   await expect(
     withBuilder(
       async () => {
         throw new Error("build failed");
       },
       {
-        leaseFactory: () => lease,
+        leaseFactory: () => failedBuildLease,
         interval: () => 1,
         clear: jest.fn(),
       },
     ),
   ).rejects.toThrow("build failed");
-  expect(lease).toHaveBeenCalledWith("release");
+  expect(failedBuildLease.mock.calls).toEqual([["claim"], ["release"]]);
 });
 
 test("fails when no worker is free or release loses ownership", async () => {
