@@ -11,14 +11,14 @@ async function exists(file, lstat = statLink) {
   }
 }
 
-async function replacePointer(pointer, target, dependencies = {}) {
+async function replaceLink(pointer, target, relative, dependencies) {
   const remove = dependencies.rm || rm;
   const move = dependencies.rename || rename;
   const pointerExists = dependencies.exists || exists;
   await mkdir(path.dirname(pointer), { recursive: true });
   const temporary = `${pointer}.tmp-${process.pid}`;
   await remove(temporary, { recursive: true, force: true });
-  await symlink(path.relative(path.dirname(pointer), target), temporary);
+  await symlink(relative ? path.relative(path.dirname(pointer), target) : target, temporary);
   try {
     await move(temporary, pointer);
   } catch (error) {
@@ -29,6 +29,14 @@ async function replacePointer(pointer, target, dependencies = {}) {
   }
 }
 
+async function replacePointer(pointer, target, dependencies = {}) {
+  return replaceLink(pointer, target, true, dependencies);
+}
+
+async function restorePointer(pointer, target, dependencies = {}) {
+  return replaceLink(pointer, target, false, dependencies);
+}
+
 export default function pointerOperations() {
-  return { exists, replacePointer };
+  return { exists, replacePointer, restorePointer };
 }

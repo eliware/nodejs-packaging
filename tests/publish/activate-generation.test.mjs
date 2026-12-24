@@ -126,8 +126,10 @@ test("reports pointer restoration failures after an activation error", async () 
     replacePointer: async (...args) => {
       replacements += 1;
       if (replacements === 2) throw new Error("pointer replacement failed");
-      if (replacements === 3) throw new Error("pointer restoration failed");
       return files.replacePointer(...args);
+    },
+    restorePointer: async () => {
+      throw new Error("pointer restoration failed");
     },
   };
   await expect(

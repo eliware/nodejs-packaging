@@ -2,7 +2,15 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import createPublicationLeaseRequest from "./publication-lease/request.mjs";
 
-export default function publicationLock({ runId, namespace, name, execute, read }) {
+export default function publicationLock({
+  runId,
+  namespace,
+  name,
+  execute,
+  read,
+  interval = setInterval,
+  clear = clearInterval,
+}) {
   const label = /^[a-z0-9](?:[-a-z0-9]*[a-z0-9])?$/;
   if (!label.test(namespace || "") || !label.test(name || "") || !runId)
     throw new Error("Publication lock requires a namespace, Lease name, and run ID");
@@ -13,25 +21,59 @@ export default function publicationLock({ runId, namespace, name, execute, read 
     execute: execute || execFileSync,
     read: read || readFileSync,
   });
+  let renewalTimer;
+  let renewalError;
+
+  function leaseExpired(spec) {
+    const renewedAt = Date.parse(spec?.renewTime || spec?.acquireTime || "");
+    const duration = spec?.leaseDurationSeconds;
+    return (
+      Number.isFinite(renewedAt) &&
+      Number.isFinite(duration) &&
+      duration > 0 &&
+      Date.now() >= renewedAt + duration * 1000
+    );
+  }
+
+  function renewLock() {
+    const lease = request("GET");
+    if (!lease || lease.spec?.holderIdentity !== runId)
+      throw new Error("Publication lock ownership changed");
+    lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
+    if (!request("PUT", lease)) throw new Error("Publication lock ownership changed");
+    renewalError = undefined;
+  }
 
   async function acquireLock() {
     const lease = request("GET");
-    if (!lease || lease.spec?.holderIdentity) throw new Error("Publication lock is held");
+    if (!lease || (lease.spec?.holderIdentity && !leaseExpired(lease.spec)))
+      throw new Error("Publication lock is held");
     const spec = (lease.spec ??= {});
     spec.holderIdentity = runId;
     spec.acquireTime = new Date().toISOString().replace("Z", "000Z");
     spec.renewTime = spec.acquireTime;
+    spec.leaseDurationSeconds = 90;
     if (!request("PUT", lease)) throw new Error("Publication lock is held");
+    renewalTimer = interval(() => {
+      try {
+        renewLock();
+      } catch (error) {
+        renewalError = error;
+      }
+    }, 15000);
     return true;
   }
 
   async function releaseLock() {
+    if (renewalTimer) clear(renewalTimer);
+    renewalTimer = undefined;
     const lease = request("GET");
     if (!lease || lease.spec?.holderIdentity !== runId)
       throw new Error("Publication lock ownership changed");
     lease.spec.holderIdentity = "";
     lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
     if (!request("PUT", lease)) throw new Error("Publication lock ownership changed");
+    if (renewalError) throw renewalError;
     return true;
   }
 

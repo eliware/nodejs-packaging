@@ -21,10 +21,30 @@
       "type": "object",
       "required": ["available", "latest", "items"],
       "properties": {
-        "available": { "const": true },
-        "latest": { "$ref": "#/$defs/release" },
+        "available": { "type": "boolean" },
+        "latest": {
+          "oneOf": [{ "$ref": "#/$defs/release" }, { "type": "null" }]
+        },
         "items": { "type": "array", "items": { "$ref": "#/$defs/release" } }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "available": { "const": true } }, "required": ["available"] },
+          "then": {
+            "properties": {
+              "latest": { "$ref": "#/$defs/release" },
+              "items": { "minItems": 1 }
+            }
+          },
+          "else": {
+            "properties": {
+              "available": { "const": false },
+              "latest": { "type": "null" },
+              "items": { "maxItems": 0 }
+            }
+          }
+        }
+      ]
     },
     "preview": {
       "type": "object",

@@ -21,14 +21,22 @@ export default async function withBuilder(task, options = {}) {
           controller.abort();
         }
       }, 15000);
+      let result;
+      let taskError;
       try {
-        const result = await task(`tcp://${name}.arc-build.svc:1234`, controller.signal);
+        result = await task(`tcp://${name}.arc-build.svc:1234`, controller.signal);
         if (renewalError) throw renewalError;
-        if (!lease("release")) throw new Error("BuildKit Lease ownership changed");
-        return result;
-      } finally {
-        clear(timer);
+      } catch (error) {
+        taskError = error;
       }
+      clear(timer);
+      try {
+        if (!lease("release")) throw new Error("BuildKit Lease ownership changed");
+      } catch (releaseError) {
+        if (!taskError) taskError = releaseError;
+      }
+      if (taskError) throw taskError;
+      return result;
     }
     if (attempt < 12) await sleep(5000);
   }

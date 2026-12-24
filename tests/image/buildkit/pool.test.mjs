@@ -49,7 +49,7 @@ test("aborts on renewal failure and keeps the lease for recovery", async () => {
       },
     ),
   ).rejects.toThrow("Lease ownership changed");
-  expect(lease.mock.calls).toEqual([["claim"], ["renew"]]);
+  expect(lease.mock.calls).toEqual([["claim"], ["renew"], ["release"]]);
   expect(clear).toHaveBeenCalledWith(1);
 });
 
@@ -71,7 +71,20 @@ test("renews the reservation while the build runs", async () => {
   expect(lease.mock.calls).toEqual([["claim"], ["renew"], ["release"]]);
 });
 
-test("keeps the lease after a failed build or a renewal error", async () => {
+test("releases the worker after a build task fails", async () => {
+  const lease = jest.fn(() => true);
+  await expect(
+    withBuilder(
+      async () => {
+        throw new Error("build failed");
+      },
+      { leaseFactory: () => lease, interval: () => 1, clear: jest.fn() },
+    ),
+  ).rejects.toThrow("build failed");
+  expect(lease.mock.calls).toEqual([["claim"], ["release"]]);
+});
+
+test("releases the lease after a failed build and after a renewal error", async () => {
   let renew;
   const lease = jest.fn((action) => {
     if (action === "renew") throw new Error("API unavailable");
@@ -103,7 +116,7 @@ test("keeps the lease after a failed build or a renewal error", async () => {
       },
     ),
   ).rejects.toThrow("build failed");
-  expect(lease).not.toHaveBeenCalledWith("release");
+  expect(lease).toHaveBeenCalledWith("release");
 });
 
 test("fails when no worker is free or release loses ownership", async () => {

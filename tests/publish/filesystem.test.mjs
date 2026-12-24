@@ -8,6 +8,7 @@ test("provides the focused publication filesystem operations", () => {
     "hashFile",
     "listFiles",
     "replacePointer",
+    "restorePointer",
     "writeJson",
   ]);
 });

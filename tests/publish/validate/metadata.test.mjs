@@ -4,6 +4,9 @@ import Ajv2020 from "ajv/dist/2020.js";
 import releaseRecordSchema from "../../../config/release-record.schema.json" with { type: "json" };
 import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
 import manifest from "../../../package.json" with { type: "json" };
+import catalogSchema from "../../../config/schemas/catalog.schema.json" with { type: "json" };
+import seedCatalog from "../../../templates/catalog.seed.json" with { type: "json" };
+import imageRecordSchema from "../../../config/schemas/image-record.schema.json" with { type: "json" };
 
 test("includes metadata validators in production installs", () => {
   expect(manifest.dependencies.ajv).toBeDefined();
@@ -84,4 +87,20 @@ test("registers the local image schema for release-record references", async () 
   const ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
   await validatePublishedMetadata(root, { schemaRoot, ajv });
   expect(() => ajv.compile(releaseRecordSchema)).not.toThrow();
+});
+
+test("accepts the seed catalog before the first stable release", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  ajv.addSchema(imageRecordSchema);
+  expect(ajv.validate(catalogSchema, seedCatalog)).toBe(true);
+});
+
+test("rejects inconsistent stable availability fields", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  ajv.addSchema(imageRecordSchema);
+  for (const stable of [
+    { available: false, latest: null, items: [{ node_version: "26.1.0" }] },
+    { available: true, latest: null, items: [] },
+  ])
+    expect(ajv.validate(catalogSchema, { ...seedCatalog, stable })).toBe(false);
 });

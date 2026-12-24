@@ -221,3 +221,32 @@ test("keeps a generation when activation rollback also fails", async () => {
     jest.useRealTimers();
   }
 });
+
+test("keeps a generation when activation may have completed before an error", async () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date("2026-11-19T12:00:00.000Z"));
+  const { root, recordPath } = await setup();
+  const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  try {
+    await expect(
+      main([recordPath], {
+        activateGeneration: async () => {
+          throw new Error("activation cleanup failed");
+        },
+      }),
+    ).rejects.toThrow("activation cleanup failed");
+    await expect(
+      fs.stat(
+        path.join(
+          root,
+          ".generations/node-v26.13.1-el10-x86_64-20261119120000000/metadata/catalog.json",
+        ),
+      ),
+    ).resolves.toBeDefined();
+  } finally {
+    output.mockRestore();
+    delete process.env.NODEJS_REPOSITORY_ROOT;
+    delete process.env.NODEJS_SIGNING_KEY;
+    jest.useRealTimers();
+  }
+});

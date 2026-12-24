@@ -47,8 +47,7 @@ export default async function main(argv = process.argv.slice(2), dependencies = 
           files,
         });
       } catch (error) {
-        if (!(error instanceof AggregateError))
-          await rm(finalRoot, { recursive: true, force: true });
+        if (error.activationRolledBack) await rm(finalRoot, { recursive: true, force: true });
         throw error;
       }
       await pruneGenerations(repositoryRoot, generationId);

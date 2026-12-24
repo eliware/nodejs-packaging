@@ -26,15 +26,15 @@ test("restores paths and removes destinations that were missing", async () => {
 test("restores symbolic links through the pointer writer", async () => {
   const root = "/virtual/activation-link";
   const pointer = path.join(root, "stable");
-  const oldTarget = path.join(root, "old-generation");
   await fs.mkdir(root, { recursive: true });
-  await fs.symlink("old-generation", pointer);
+  const originalTarget = "./missing/../old-generation";
+  await fs.symlink(originalTarget, pointer);
   const snapshot = await createActivationSnapshot([pointer]);
   await fs.rm(pointer, { force: true });
-  const replacePointer = async (destination, target) => {
+  const restorePointer = async (destination, target) => {
     await fs.rm(destination, { force: true });
-    await fs.symlink(path.relative(path.dirname(destination), target), destination);
+    await fs.symlink(target, destination);
   };
-  expect(await snapshot.restore({ replacePointer })).toEqual([]);
-  await expect(fs.readlink(pointer)).resolves.toBe(path.relative(path.dirname(pointer), oldTarget));
+  expect(await snapshot.restore({ restorePointer })).toEqual([]);
+  await expect(fs.readlink(pointer)).resolves.toBe(originalTarget);
 });

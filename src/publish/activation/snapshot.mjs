@@ -1,5 +1,4 @@
 import { cp, lstat, readlink, rename, rm } from "node:fs/promises";
-import path from "node:path";
 
 export default async function createActivationSnapshot(destinations, inspectPointer = lstat) {
   const previous = new Map();
@@ -27,10 +26,7 @@ export default async function createActivationSnapshot(destinations, inspectPoin
         try {
           if (snapshot.type === "missing") await rm(destination, { recursive: true, force: true });
           else if (snapshot.type === "symlink")
-            await files.replacePointer(
-              destination,
-              path.resolve(path.dirname(destination), snapshot.target),
-            );
+            await files.restorePointer(destination, snapshot.target);
           else {
             await rm(destination, { recursive: true, force: true });
             await rename(snapshot.backup, destination);
