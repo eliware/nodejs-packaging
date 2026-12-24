@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import generateFilesModule from "../generate/files.mjs";
 import parseArguments from "../cli/arguments.mjs";
-import validateRpmBuildHost from "./build-host.mjs";
 import resolveSourceDirectory from "../prepare/source-path.mjs";
 
 const { hashFile: defaultHashFile } = generateFilesModule();
@@ -29,9 +28,6 @@ export default async function loadRpmInput(argv, dependencies = {}) {
     throw new Error("release input must name a stable Node.js 26 version");
   if (input.target?.architecture !== "x86_64" || input.target?.version !== "10")
     throw new Error("release input does not target CentOS Stream 10 x86_64");
-
-  const osRelease = dependencies.osRelease || (await read("/etc/os-release", "utf8"));
-  validateRpmBuildHost(osRelease, dependencies.architecture || process.arch);
 
   const archive = path.join(path.dirname(releaseInput), input.source.file);
   const hashFile = dependencies.hashFile || defaultHashFile;

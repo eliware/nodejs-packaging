@@ -13,6 +13,7 @@ import verifyImageRuntime from "./runtime/check.mjs";
 import createBaseImageCommands from "./runtime/commands.mjs";
 import parseImageArguments from "./arguments.mjs";
 import createBuildkit from "./buildkit.mjs";
+import runImageBackend from "./backend.mjs";
 export default async function main(argv = process.argv.slice(2)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const { args, version, pushImage } = parseImageArguments(argv);
@@ -53,56 +54,60 @@ export default async function main(argv = process.argv.slice(2)) {
     );
   const context = await mkdtemp(path.join(os.tmpdir(), "centos10-node26-image-"));
   try {
-    if (process.env.NODEJS_IMAGE_BACKEND === "buildkit") {
-      await createBuildkit().buildWithBuildkit({
-        root,
-        context,
-        version,
-        publishedRelease,
-        rpmData,
-        publicKeyData,
-        generationId,
-        target,
-        baseImage,
-        baseDigest,
-        pushImage,
-        deferLatest: args.has("defer-latest"),
-        args,
-      });
-      return;
-    }
-    await buildImage({
-      publishedRelease,
-      runDocker,
-      root,
-      version,
-      rpmData,
-      publicKeyData,
-      generationId,
-      image,
-      baseDigest,
-      context,
-    });
+    await runImageBackend({
+      backend: process.env.NODEJS_IMAGE_BACKEND,
+      buildBuildkit: async () => {
+        await createBuildkit().buildWithBuildkit({
+          root,
+          context,
+          version,
+          publishedRelease,
+          rpmData,
+          publicKeyData,
+          generationId,
+          target,
+          baseImage,
+          baseDigest,
+          pushImage,
+          deferLatest: args.has("defer-latest"),
+          args,
+        });
+      },
+      buildDocker: async () => {
+        await buildImage({
+          publishedRelease,
+          runDocker,
+          root,
+          version,
+          rpmData,
+          publicKeyData,
+          generationId,
+          image,
+          baseDigest,
+          context,
+        });
 
-    verifyImageRuntime({
-      runDocker,
-      image,
-      version,
-      npmVersion: publishedRelease.npm.version,
-    });
+        verifyImageRuntime({
+          runDocker,
+          image,
+          version,
+          npmVersion: publishedRelease.npm.version,
+        });
 
-    await publishImage({
-      image,
-      target,
-      pushImage,
-      version,
-      root,
-      args,
-      publishedRelease,
-      baseImage,
-      baseDigest,
-      runDocker,
-      deferLatest: args.has("defer-latest"),
+        await publishImage({
+          image,
+          target,
+          pushImage,
+          version,
+          root,
+          args,
+          publishedRelease,
+          baseImage,
+          baseDigest,
+          runDocker,
+          deferLatest: args.has("defer-latest"),
+        });
+      },
     });
   } finally {
     await rm(context, { recursive: true, force: true });
