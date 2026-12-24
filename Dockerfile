@@ -21,6 +21,7 @@ COPY containers ./containers
 COPY packaging ./packaging
 COPY templates ./templates
 COPY config ./config
+COPY assets ./assets
 
 ENV CHROME_BIN=/usr/bin/google-chrome
 CMD ["node", "bin/conductor-service.mjs"]
