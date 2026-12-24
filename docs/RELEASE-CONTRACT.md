@@ -97,4 +97,4 @@ The signed release manifest records each published log path and SHA-256 digest. 
 
 Redact output with `redactText` from `@eliware/common`. Do not record command environments or command arguments.
 
-Do not use github actions to build Node.js RPMs. Keep signing keys and webhook values outside Git.
+Do not use GitHub Actions to build Node.js RPMs. Keep signing keys and webhook values outside Git.

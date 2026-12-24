@@ -5,10 +5,10 @@
 ### Added
 
 - The conductor runs in a versioned container published to `ghcr.io/eliware/nodejs-packaging` after tests pass.
-- The image pipeline supports remote buildkit workers and `skopeo` without a docker socket.
+- The image pipeline supports remote BuildKit workers and `skopeo` without a Docker socket.
 - Kubernetes runs use a publication Lease and durable run state.
 - A separate live repository checkout can receive a fast-forward pull after the staging push succeeds.
-- The conductor can send each notification to multiple configured discord webhooks.
+- The conductor can send each notification to multiple configured Discord webhooks.
 
 ### Changed
 
@@ -17,7 +17,7 @@
 - The container workflow publishes versioned conductor images. It does not deploy those images.
 - Image builds check Node.js, npm, and npx before publication and verify the registry digest.
 - The conductor writes run state and logs to configurable paths and starts wet work only after its preflight passes.
-- The conductor no longer creates github issue notices for image publication.
+- The conductor no longer creates GitHub issue notices for image publication.
 - The packaging workflow no longer uses knit to deploy repository pushes.
 
 ### Fixed
@@ -25,7 +25,7 @@
 - A wet no-op verifies the versioned image digest before it updates `latest`.
 - Image records must match the published RPM checksum and repository generation.
 - Rollback rejects unsafe paths and preserves recovery data when activation fails.
-- Failed Lease renewals stop release work, and expired buildkit worker Leases can be reclaimed.
+- Failed Lease renewals stop release work, and expired BuildKit worker Leases can be reclaimed.
 
 ## 20.1.0 — 2026-12-18
 
