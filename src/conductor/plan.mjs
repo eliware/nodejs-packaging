@@ -50,7 +50,8 @@ export default function planRelease({
   const imagePublicationRepair = !publishedImageDigest;
   const baseImageUpdate =
     !imagePublicationRepair &&
-    (!publishedBaseImageDigest || publishedBaseImageDigest !== currentBaseImageDigest);
+    Boolean(publishedBaseImageDigest) &&
+    publishedBaseImageDigest !== currentBaseImageDigest;
   const buildRpm = nodeUpdate || npmUpdate;
   const buildImage = buildRpm || imagePublicationRepair || baseImageUpdate;
   const reason =
@@ -62,7 +63,7 @@ export default function planRelease({
           ? "npm-update"
           : imagePublicationRepair
             ? "image-publication-repair"
-            : !publishedBaseImageDigest || publishedBaseImageDigest !== currentBaseImageDigest
+            : baseImageUpdate
               ? "base-image-update"
               : "no-updates";
   return {
