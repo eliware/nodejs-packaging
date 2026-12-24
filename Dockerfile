@@ -9,9 +9,6 @@ RUN dnf -y install git rpm-build rpm-sign rpm-sign-libs rpm-devel createrepo_c g
     dnf -y install https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm && \
     dnf clean all
 
-RUN curl -fsSL https://cli.github.com/packages/rpm/gh-cli.repo -o /etc/yum.repos.d/gh-cli.repo && \
-    dnf -y install gh && gh --version && dnf clean all
-
 COPY --from=buildkit-tools /usr/bin/buildctl /usr/local/bin/buildctl
 
 WORKDIR /opt/nodejs-packaging

@@ -19,3 +19,13 @@ test("redacts secret environment values and ignores short or unrelated values", 
 test("uses the current environment when no environment is supplied", () => {
   expect(redactCommandOutput("plain output")).toBe("plain output");
 });
+
+test("redacts each URL from a comma-delimited Discord webhook setting", () => {
+  const first = "https://discord.example/webhook/first-secret";
+  const second = "https://discord.example/webhook/second-secret";
+  const result = redactCommandOutput(`${first} ${second}`, {
+    CONDUCTOR_DISCORD_WEBHOOK: `${first}, ${second}`,
+  });
+  expect(result).not.toContain(first);
+  expect(result).not.toContain(second);
+});

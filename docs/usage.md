@@ -39,8 +39,8 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_PUBLICATION_LEASE`         | None                                          | Required in Kubernetes. Set the publication Lease name.                        |
 | `NODEJS_PUBLICATION_NAMESPACE`     | None                                          | Required with the publication Lease. Set its namespace.                        |
 | `CHROME_BIN`                       | `/usr/bin/google-chrome`                      | Optional. Set the Chrome executable used to create release cards.              |
-| `CONDUCTOR_DISCORD_WEBHOOK`        | None                                          | Required for wet conductor runs when `DISCORD_WEBHOOK` is unset.               |
-| `DISCORD_WEBHOOK`                  | None                                          | Required for wet conductor runs when `CONDUCTOR_DISCORD_WEBHOOK` is unset.     |
+| `CONDUCTOR_DISCORD_WEBHOOK`        | None                                          | Primary list of webhook URLs, separated by commas.                             |
+| `DISCORD_WEBHOOK`                  | None                                          | Fallback for one or more comma-delimited webhook URLs.                         |
 | `NODEJS_REPOSITORY_GIT_REMOTE`     | `origin`                                      | Optional. Set the Git remote for the repository data push.                     |
 | `NODEJS_REPOSITORY_GIT_BRANCH`     | `main`                                        | Optional. Set the target branch for the repository data push.                  |
 | `NODEJS_REPOSITORY_GIT_USER_NAME`  | `Eliware`                                     | Optional. Set the commit author name for repository data.                      |
@@ -89,15 +89,10 @@ and branch in both checkouts.
 Keep the live checkout without local commits or changes so Git can fast-forward.
 
 It sends Discord messages after passed checkpoints and after the release finishes.
-
-The optional publication notice uses `NODEJS_PUBLICATION_QUEUE_REPO` to select a private GitHub repository.
-The conductor requires existing GitHub CLI access to that repository. The scheduled task needs access under its own account.
-
-The conductor records pending notices under its state directory after publication passes.
-It retries pending notices after later runs pass.
-It checks existing issues for the digest before creating a notice.
-Without a valid previous digest, it establishes a baseline without sending a notice.
-Keep the route unset until the host owner approves activation.
+Set `CONDUCTOR_DISCORD_WEBHOOK` to a comma-delimited list to send each conductor message to multiple destinations.
+The conductor trims each URL, skips empty entries, and sends each distinct URL once.
+Each copy uses the same ISO 8601 UTC event timestamp. If one destination fails, the conductor attempts
+the remaining destinations. It does not log webhook URLs or tokens or include them in error messages.
 
 The systemd timer starts daily at 13:00 UTC. This is 8:00 AM Eastern Standard Time and 9:00 AM Eastern Daylight Time.
 The launcher starts a dry run followed by a wet run. Each run checks upstream versions and acquires its own lock.
@@ -253,9 +248,7 @@ The default command runs the preflight and then starts a wet run automatically.
 The dry check reads upstream metadata and acquires the publication Lease.
 It does not test signing or write access to remote services.
 
-Before a wet run, verify signing access, Git authentication, registry access, and the Discord webhook.
-If you enable private notices, supply GitHub CLI credentials through a runtime secret such as `GH_TOKEN`.
-Limit queue access to reading repository metadata and reading and creating issues.
+Before a wet run, verify signing access, Git authentication, registry access, and all Discord webhooks.
 Keep secrets outside Git and the build context.
 
 ## Start after an interruption
@@ -265,12 +258,12 @@ Keep secrets outside Git and the build context.
 3. Inspect the Git remote, active generation, registry digests, and worker status.
 4. Verify that the previous pod and all remote operations have stopped.
 5. If a Lease belongs to the stopped run, remove only that holder.
-6. Preserve the checkout, pending notices, and notice receipts.
+6. Preserve the checkout and conductor state.
 7. Repeat the dry check before an approved retry.
 
 A no-update run can keep `last-run.json` at `upstream-check` during image promotion.
 A missing log cannot show that a remote operation stopped.
-When a wet run passes, the conductor retries pending notices and checks the queue for duplicate digests.
+Check the saved run state and active repository generation before you retry a wet run.
 
 ## Use BuildKit for image builds
 
@@ -303,7 +296,7 @@ Do not enable scheduled runs until publication locking and isolated validation p
 
 ## Store conductor state
 
-Set `NODEJS_CONDUCTOR_STATE_ROOT` to a directory on durable storage for run state and pending notices.
+Set `NODEJS_CONDUCTOR_STATE_ROOT` to a directory on durable storage for run state.
 Set `NODEJS_CONDUCTOR_LOG_ROOT` to an absolute directory for command logs.
 If you omit that variable, logs use `artifacts/logs` in the checkout.
 Keep the repository checkout and build artifacts on storage that matches the workload needs.

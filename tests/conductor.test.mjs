@@ -7,10 +7,6 @@ const hasDiscordWebhook = jest.fn();
 const notifyConductor = jest.fn();
 const generateReleaseReport = jest.fn();
 const runRelease = jest.fn();
-const deliverNotice = jest.fn();
-jest.unstable_mockModule("../src/conductor/publication-notice.mjs", () => ({
-  default: () => ({ deliver: deliverNotice }),
-}));
 const conductorRuntime = jest.fn();
 const commands = { run: jest.fn() };
 jest.unstable_mockModule("../src/discover/release.mjs", () => ({
@@ -155,18 +151,15 @@ test("reports no updates during a wet run", async () => {
     "--publish-latest",
   ]);
   expect(runtime.releaseLock).toHaveBeenCalled();
-  expect(deliverNotice).toHaveBeenCalledWith(expect.any(String), "26.13.1");
 });
-test("does not promote latest or deliver notices when repository recovery fails", async () => {
+test("does not promote latest when repository recovery fails", async () => {
   const runtime = reset();
-  deliverNotice.mockClear();
   runtime.runNode.mockRejectedValueOnce(new Error("push failed"));
   const error = jest.spyOn(console, "error").mockImplementation(() => {});
   try {
     await execute(["--wet-run"], {});
     expect(runtime.runNode).toHaveBeenCalledTimes(1);
     expect(runtime.runNode.mock.calls[0][0]).toBe("bin/commit-publish-repository.mjs");
-    expect(deliverNotice).not.toHaveBeenCalled();
     expect(runtime.releaseLock).toHaveBeenCalled();
     expect(process.exitCode).toBe(1);
   } finally {
@@ -232,7 +225,6 @@ test("runs the release workflow when updates exist", async () => {
     expect(runRelease).toHaveBeenCalledWith(
       expect.objectContaining({
         plan: releasePlan.plan,
-        previousImageDigest: "previous",
         nodeVersion: "26.13.1",
         release: releasePlan.release,
         npmRelease: releasePlan.npmRelease,

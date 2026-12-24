@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import publicationNotice from "../publication-notice.mjs";
 export default async function runRelease(options) {
   const {
     plan,
@@ -75,7 +74,6 @@ export default async function runRelease(options) {
     throw new Error("image build did not record a successful GHCR publication");
   if (image.base_image_digest !== currentBaseDigest)
     throw new Error("image base digest does not match the current release plan");
-  const notices = publicationNotice({ stateRoot: options.stateRoot });
   await checkpoint(
     "Image checkpoint passed",
     "The CentOS Stream 10 image passed its Node.js smoke check and the GHCR push returned a digest.",
@@ -110,8 +108,6 @@ export default async function runRelease(options) {
     NODEJS_REPOSITORY_ROOT: repositoryRoot,
   });
   await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
-  await notices.stage(image, options.previousImageDigest);
-  await notices.deliver(repositoryRoot, nodeVersion);
   await notifyConductor({
     title: "Node.js conductor run completed",
     description:

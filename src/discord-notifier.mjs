@@ -4,26 +4,34 @@ import embedApi from "./discord/embed.mjs";
 import webhookApi from "./discord/webhook.mjs";
 
 const { createConductorEmbed } = embedApi();
-const { getWebhookUrl, hasDiscordWebhook } = webhookApi();
+const { getWebhookUrls, hasDiscordWebhook } = webhookApi();
 
 async function notifyConductor(options, dependencies = {}) {
-  const webhookUrl = getWebhookUrl(dependencies.env);
-  if (!webhookUrl) return false;
-  const embed = createConductorEmbed(options, dependencies.now?.() || new Date().toISOString());
-  try {
-    const response = await (dependencies.sendMessage || sendMessage)({
-      url: webhookUrl,
-      timeoutMs: 10_000,
-      body: { username: "Node.js Conductor", embeds: [embed] },
-    });
-    if (!response.ok) throw new Error(`Discord returned HTTP ${response.status}`);
-    return true;
-  } catch (error) {
-    (dependencies.log || log).warn(`[conductor] Discord notification failed: ${error.message}`);
-    return false;
-  }
+  const webhookUrls = getWebhookUrls(dependencies.env);
+  if (webhookUrls.length === 0) return false;
+  const timestamp = dependencies.now?.() || new Date().toISOString();
+  const embed = createConductorEmbed(options, timestamp);
+  const send = dependencies.sendMessage || sendMessage;
+  const logger = dependencies.log || log;
+  const results = await Promise.all(
+    webhookUrls.map(async (url) => {
+      try {
+        const response = await send({
+          url,
+          timeoutMs: 10_000,
+          body: { username: "Node.js Conductor", embeds: [{ ...embed }] },
+        });
+        if (!response?.ok) throw new Error();
+        return true;
+      } catch {
+        logger.warn("[conductor] Discord notification failed");
+        return false;
+      }
+    }),
+  );
+  return results.every(Boolean);
 }
 
 export default function moduleApi() {
-  return { getWebhookUrl, hasDiscordWebhook, createConductorEmbed, notifyConductor };
+  return { getWebhookUrls, hasDiscordWebhook, createConductorEmbed, notifyConductor };
 }

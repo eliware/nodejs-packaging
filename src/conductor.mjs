@@ -8,7 +8,6 @@ import conductorRuntime from "./conductor/runtime.mjs";
 import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
 import runConductorBoundary from "./conductor/failure-handling.mjs";
 import validateConductorPreflight from "./conductor/runtime/preflight.mjs";
-import publicationNotice from "./conductor/publication-notice.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
@@ -37,7 +36,7 @@ export default async function runConductor({
     run: async () => {
       lockHeld = await acquireLock(lockPath);
       await validateConductorPreflight({ dryRun, hasDiscordWebhook });
-      const { catalog, release, npmRelease, currentBaseDigest, plan, nodeVersion } =
+      const { release, npmRelease, currentBaseDigest, plan, nodeVersion } =
         await prepareReleasePlan({
           repositoryRoot,
           runId,
@@ -63,7 +62,6 @@ export default async function runConductor({
         });
         stage = "image-latest";
         await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
-        await publicationNotice({ stateRoot }).deliver(repositoryRoot, nodeVersion);
         await notifyConductor({
           title: "No updates available",
           description:
@@ -89,12 +87,6 @@ export default async function runConductor({
         liveRepositoryRoot,
         root,
         runId,
-        stateRoot,
-        previousImageDigest:
-          catalog?.stable?.latest?.image?.digest ||
-          catalog?.images?.find(
-            (image) => image.node_version === catalog?.stable?.latest?.node_version,
-          )?.digest,
         runNode,
         runNodeCapture,
         waitForPublishedRelease,

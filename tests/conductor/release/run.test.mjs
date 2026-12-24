@@ -5,11 +5,6 @@ import memoryFilesystemFixture from "../../../test-fixtures/memory-fs.mjs";
 const { createMemoryFs } = memoryFilesystemFixture();
 const fs = createMemoryFs();
 jest.unstable_mockModule("node:fs/promises", () => fs);
-const stageNotice = jest.fn();
-const deliverNotice = jest.fn();
-jest.unstable_mockModule("../../../src/conductor/publication-notice.mjs", () => ({
-  default: () => ({ stage: stageNotice, deliver: deliverNotice }),
-}));
 const { default: runRelease } = await import("../../../src/conductor/release/run.mjs");
 
 async function createOptions(plan) {
@@ -69,8 +64,6 @@ test("publishes RPM and image releases and records final completion", async () =
   });
   try {
     await runRelease(options);
-    expect(stageNotice).toHaveBeenCalled();
-    expect(deliverNotice).toHaveBeenCalledWith(options.repositoryRoot, options.nodeVersion);
     expect(calls.map(([script]) => script)).toEqual([
       "bin/prepare-release.mjs",
       "bin/build-rpm.mjs",
@@ -172,26 +165,20 @@ test("rejects an image built from a different base digest", async () => {
   }
 });
 
-test("does not stage a notice when latest publication fails", async () => {
+test("reports latest publication failure", async () => {
   const { options, root } = await createOptions({ buildRpm: false });
-  stageNotice.mockClear();
-  deliverNotice.mockClear();
   options.runNode.mockImplementation(async (script, args) => {
     if (args.includes("--publish-latest")) throw new Error("latest failed");
   });
   try {
     await expect(runRelease(options)).rejects.toThrow("latest failed");
-    expect(stageNotice).not.toHaveBeenCalled();
-    expect(deliverNotice).not.toHaveBeenCalled();
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
 });
 
-test("does not promote or stage a notice when the repository push fails", async () => {
+test("does not promote latest when the repository push fails", async () => {
   const { options, root } = await createOptions({ buildRpm: false });
-  stageNotice.mockClear();
-  deliverNotice.mockClear();
   options.runNode.mockImplementation(async (script) => {
     if (script === "bin/commit-publish-repository.mjs") throw new Error("push failed");
   });
@@ -200,8 +187,6 @@ test("does not promote or stage a notice when the repository push fails", async 
     expect(options.runNode.mock.calls.some(([, args]) => args.includes("--publish-latest"))).toBe(
       false,
     );
-    expect(stageNotice).not.toHaveBeenCalled();
-    expect(deliverNotice).not.toHaveBeenCalled();
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

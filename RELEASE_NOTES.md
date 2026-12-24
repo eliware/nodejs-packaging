@@ -15,12 +15,12 @@
 - BuildKit resolves CentOS base digests with Skopeo and uses separate registry tools.
 - Recovery pushes repository changes before it updates the GHCR `latest` tag.
 - Production installs include metadata validators, and rollback rejects paths outside a generation.
-- The packaging image includes GitHub CLI for publication notices.
 
 ### Changed
 
 - The project uses @eliware/common and @eliware/discord-webhook 25.0.1 and @eliware/test 25.0.0.
 - The conductor supports separate log storage and a startup preflight before wet runs.
+- The conductor sends notifications to distinct configured Discord webhook URLs and no longer creates GitHub issue notices.
 - The release guide documents CronJob recovery and BuildKit configuration.
 - The live repository pull uses fast-forward-only behavior after the staging push succeeds.
 
