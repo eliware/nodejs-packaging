@@ -12,6 +12,7 @@ import publicationNotice from "./conductor/publication-notice.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
+  liveRepositoryRoot,
   baseImage,
   dryRun,
   stateRoot,
@@ -58,6 +59,7 @@ export default async function runConductor({
         stage = "repository-commit-push";
         await runNode("bin/commit-publish-repository.mjs", [], {
           NODEJS_REPOSITORY_ROOT: repositoryRoot,
+          ...(liveRepositoryRoot ? { NODEJS_LIVE_REPOSITORY_ROOT: liveRepositoryRoot } : {}),
         });
         stage = "image-latest";
         await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
@@ -84,6 +86,7 @@ export default async function runConductor({
         npmRelease,
         currentBaseDigest,
         repositoryRoot,
+        liveRepositoryRoot,
         root,
         runId,
         stateRoot,

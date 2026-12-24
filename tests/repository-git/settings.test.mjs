@@ -9,6 +9,7 @@ test("resolves default and configured Git settings", () => {
   });
   expect(repositoryGitSettings({})).toEqual({
     repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
+    liveRepositoryRoot: null,
     remote: "origin",
     branch: "main",
     userName: "Eliware",
@@ -17,10 +18,17 @@ test("resolves default and configured Git settings", () => {
   expect(
     repositoryGitSettings({
       NODEJS_REPOSITORY_ROOT: "/repo",
+      NODEJS_LIVE_REPOSITORY_ROOT: "/live-repo",
       NODEJS_REPOSITORY_GIT_REMOTE: "backup",
       NODEJS_REPOSITORY_GIT_BRANCH: "stable",
       NODEJS_REPOSITORY_GIT_USER_NAME: "Build Bot",
       NODEJS_REPOSITORY_GIT_USER_EMAIL: "build@example.test",
     }),
-  ).toMatchObject({ remote: "backup", branch: "stable", userName: "Build Bot" });
+  ).toMatchObject({
+    repositoryRoot: path.resolve("/repo"),
+    liveRepositoryRoot: path.resolve("/live-repo"),
+    remote: "backup",
+    branch: "stable",
+    userName: "Build Bot",
+  });
 });

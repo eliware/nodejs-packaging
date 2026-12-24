@@ -1,6 +1,6 @@
 {
   "name": "@eliware/nodejs-packaging",
-  "version": "24.0.0",
+  "version": "25.0.0",
   "type": "module",
   "description": "Builds and publishes signed RPM packages and runtime images for Node.js with release metadata and provenance.",
   "keywords": [
@@ -48,13 +48,13 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/common": "^24.0.0",
-    "@eliware/discord-webhook": "^24.0.0",
-    "ajv": "8.20.0",
-    "ajv-formats": "3.0.1"
+    "@eliware/common": "^25.0.1",
+    "@eliware/discord-webhook": "^25.0.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
   },
   "devDependencies": {
-    "@eliware/test": "24.0.0"
+    "@eliware/test": "^25.0.0"
   },
   "jest": {
     "testEnvironment": "node",

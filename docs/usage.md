@@ -27,26 +27,27 @@ Keep the private key, webhook URL, and registry credentials outside Git.
 
 Set these environment variables when their defaults do not match the host:
 
-| Variable                           | Default                                       | Requirement and use                                                           |
-| ---------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
-| `NODEJS_REPOSITORY_ROOT`           | `/var/eliware/nodejs-repository`              | Optional. Set the local repository Git checkout path.                         |
-| `NODEJS_SIGNING_KEY`               | None                                          | Required for publication. Set the 40-character signing key fingerprint.       |
-| `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.           |
-| `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                         |
-| `NODEJS_CONDUCTOR_STATE_ROOT`      | `/var/lib/eliware/nodejs-packaging/conductor` | Optional. Set the conductor lock and state path.                              |
-| `NODEJS_CONDUCTOR_LOG_ROOT`        | `artifacts/logs`                              | Optional. Set the directory for command logs.                                 |
-| `NODEJS_PUBLICATION_LEASE`         | None                                          | Required in Kubernetes. Set the publication Lease name.                       |
-| `NODEJS_PUBLICATION_NAMESPACE`     | None                                          | Required with the publication Lease. Set its namespace.                       |
-| `CHROME_BIN`                       | `/usr/bin/google-chrome`                      | Optional. Set the Chrome executable used to create release cards.             |
-| `CONDUCTOR_DISCORD_WEBHOOK`        | None                                          | Required for wet conductor runs when `DISCORD_WEBHOOK` is unset.              |
-| `DISCORD_WEBHOOK`                  | None                                          | Required for wet conductor runs when `CONDUCTOR_DISCORD_WEBHOOK` is unset.    |
-| `NODEJS_REPOSITORY_GIT_REMOTE`     | `origin`                                      | Optional. Set the Git remote for the repository data push.                    |
-| `NODEJS_REPOSITORY_GIT_BRANCH`     | `main`                                        | Optional. Set the target branch for the repository data push.                 |
-| `NODEJS_REPOSITORY_GIT_USER_NAME`  | `Eliware`                                     | Optional. Set the commit author name for repository data.                     |
-| `NODEJS_REPOSITORY_GIT_USER_EMAIL` | `nodejs-release@eliware.org`                  | Optional. Set the commit author email for repository data.                    |
-| `NODEJS_CONDUCTOR_LOG_DIR`         | Set by the conductor                          | Internal. Names the directory for command logs.                               |
-| `NODEJS_CONDUCTOR_RUN_ID`          | Set by the conductor                          | Internal. Identifies the active run and its published logs.                   |
-| `NODEJS_CONDUCTOR_SERVICE`         | Unset                                         | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`. |
+| Variable                           | Default                                       | Requirement and use                                                            |
+| ---------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| `NODEJS_REPOSITORY_ROOT`           | `/var/eliware/nodejs-repository`              | Optional. Set the local repository Git checkout path.                          |
+| `NODEJS_LIVE_REPOSITORY_ROOT`      | None                                          | Optional. Set the mounted live Git checkout path to pull after staging pushes. |
+| `NODEJS_SIGNING_KEY`               | None                                          | Required for publication. Set the 40-character signing key fingerprint.        |
+| `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.            |
+| `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                          |
+| `NODEJS_CONDUCTOR_STATE_ROOT`      | `/var/lib/eliware/nodejs-packaging/conductor` | Optional. Set the conductor lock and state path.                               |
+| `NODEJS_CONDUCTOR_LOG_ROOT`        | `artifacts/logs`                              | Optional. Set the directory for command logs.                                  |
+| `NODEJS_PUBLICATION_LEASE`         | None                                          | Required in Kubernetes. Set the publication Lease name.                        |
+| `NODEJS_PUBLICATION_NAMESPACE`     | None                                          | Required with the publication Lease. Set its namespace.                        |
+| `CHROME_BIN`                       | `/usr/bin/google-chrome`                      | Optional. Set the Chrome executable used to create release cards.              |
+| `CONDUCTOR_DISCORD_WEBHOOK`        | None                                          | Required for wet conductor runs when `DISCORD_WEBHOOK` is unset.               |
+| `DISCORD_WEBHOOK`                  | None                                          | Required for wet conductor runs when `CONDUCTOR_DISCORD_WEBHOOK` is unset.     |
+| `NODEJS_REPOSITORY_GIT_REMOTE`     | `origin`                                      | Optional. Set the Git remote for the repository data push.                     |
+| `NODEJS_REPOSITORY_GIT_BRANCH`     | `main`                                        | Optional. Set the target branch for the repository data push.                  |
+| `NODEJS_REPOSITORY_GIT_USER_NAME`  | `Eliware`                                     | Optional. Set the commit author name for repository data.                      |
+| `NODEJS_REPOSITORY_GIT_USER_EMAIL` | `nodejs-release@eliware.org`                  | Optional. Set the commit author email for repository data.                     |
+| `NODEJS_CONDUCTOR_LOG_DIR`         | Set by the conductor                          | Internal. Names the directory for command logs.                                |
+| `NODEJS_CONDUCTOR_RUN_ID`          | Set by the conductor                          | Internal. Identifies the active run and its published logs.                    |
+| `NODEJS_CONDUCTOR_SERVICE`         | Unset                                         | Internal. The `bin/conductor-service.mjs` launcher sets this value to `true`.  |
 
 The systemd unit sets the repository path, state path, and Chrome path in its unit file.
 The unit reads environment values from `/etc/eliware/nodejs-packaging/release.env`.
@@ -79,7 +80,13 @@ If the update fails after a repository push, a later wet no-op run retries it.
 
 The repository sync checks only publication paths: `.generations/`, `el10/`, `keys/`,
 `metadata/`, and `nodejs26.repo`. It skips the commit when those paths have no changes.
-The sync pushes the configured branch so Knit can deploy the changes.
+The sync pushes the configured branch from the staging checkout. When `NODEJS_LIVE_REPOSITORY_ROOT`
+is set, it then runs `git pull --ff-only` in the live checkout.
+
+Put both checkouts on storage that remains available across pod restarts. Configure the same remote
+and branch in both checkouts.
+
+Keep the live checkout without local commits or changes so Git can fast-forward.
 
 It sends Discord messages after passed checkpoints and after the release finishes.
 

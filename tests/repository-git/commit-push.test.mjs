@@ -143,6 +143,34 @@ test("pushes when only unrelated repository files are dirty", () => {
   }
 });
 
+test("does not pull the live checkout when the staging push fails", () => {
+  const run = jest
+    .fn()
+    .mockReturnValueOnce({ status: 0, stdout: "", stderr: "" })
+    .mockReturnValueOnce({ status: 1, stdout: "", stderr: "push denied" });
+  const log = jest.spyOn(console, "log").mockImplementation(() => {});
+  expect(() =>
+    commitAndPushRepository(input({ liveRepositoryRoot: "/virtual/live", run })),
+  ).toThrow("git push failed: push denied");
+  expect(run).toHaveBeenCalledTimes(2);
+  log.mockRestore();
+});
+
+test("pulls the live checkout after a successful staging push", () => {
+  const run = jest.fn(() => ({ status: 0, stdout: "", stderr: "" }));
+  const log = jest.spyOn(console, "log").mockImplementation(() => {});
+  try {
+    commitAndPushRepository(input({ liveRepositoryRoot: "/virtual/live", run }));
+    expect(run).toHaveBeenLastCalledWith(
+      "git",
+      ["pull", "--ff-only"],
+      expect.objectContaining({ cwd: "/virtual/live" }),
+    );
+  } finally {
+    log.mockRestore();
+  }
+});
+
 test("uses the Git process runner by default", () => {
   spawnSync.mockReturnValue({ status: 0, stdout: "", stderr: "" });
   const log = jest.spyOn(console, "log").mockImplementation(() => {});

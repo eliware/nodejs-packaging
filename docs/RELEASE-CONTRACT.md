@@ -72,11 +72,13 @@ Use the published RPM when only the CentOS base digest changes.
 Skip RPM and image builds when all three inputs match the published release. During a wet no-op run, pull the recorded versioned image and update the GHCR `latest` tag.
 
 Run archive verification, RPM packaging, package checks, repository generation, signing, image builds,
-image checks, and publication on the packaging host. Use a local Git checkout of the repository at
-`/var/eliware/nodejs-repository`. Read release metadata and RPM inputs from that checkout, write
-image and run metadata there, then commit and push the complete repository update. Knit deploys the
-repository push to `dev`, which updates the Gluster-backed files served by the production HTTP server.
-The release and image build must work while that HTTP server is unavailable.
+image checks, and publication in the conductor container. Use the staging Git checkout at
+`/var/eliware/nodejs-repository`. Read release metadata and RPM inputs from that checkout. Write image
+and run metadata there, then commit and push the full repository update.
+
+Set `NODEJS_LIVE_REPOSITORY_ROOT` to the separate live Git checkout. After the staging push succeeds,
+run `git pull --ff-only` in the live checkout. Keep the live checkout clean and on the same remote
+branch. The release and image build must work while the production HTTP server is unavailable.
 
 ## Build logs
 

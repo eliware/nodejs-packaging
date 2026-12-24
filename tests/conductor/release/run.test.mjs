@@ -43,6 +43,7 @@ async function createOptions(plan) {
     npmRelease: { version: "12.2.3" },
     currentBaseDigest: "base-sha256",
     repositoryRoot,
+    liveRepositoryRoot: null,
     root,
     runId: "run-1",
     runNode: jest.fn(async (...args) => calls.push(args)),
@@ -82,6 +83,7 @@ test("publishes RPM and image releases and records final completion", async () =
     ]);
     expect(calls[4][1]).toContain("--defer-latest");
     expect(calls[7][1]).toEqual(["--version", "26.13.1", "--publish-latest"]);
+    expect(calls[6][2]).toEqual({ NODEJS_REPOSITORY_ROOT: options.repositoryRoot });
     const imageRecordCall = calls.find(([script]) => script === "bin/publish-image-record.mjs");
     expect(imageRecordCall[2]).toEqual({ NODEJS_REPOSITORY_ROOT: options.repositoryRoot });
     expect(options.waitForPublishedRelease).toHaveBeenCalledWith("26.13.1", "12.2.3");

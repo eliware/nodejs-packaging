@@ -42,7 +42,7 @@ Run the full `npm test` suite for final validation before a commit.
 
 Image: ghcr.io/eliware/nodejs-packaging
 
-Pull command: docker pull ghcr.io/eliware/nodejs-packaging:v24.0.0
+Pull command: docker pull ghcr.io/eliware/nodejs-packaging:v25.0.0
 
 Supported tags: vMAJOR.MINOR.PATCH
 

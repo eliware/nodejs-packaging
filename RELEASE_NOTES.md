@@ -1,25 +1,28 @@
 # Release Notes
 
-## 24.0.0 — 2026-12-22
+## 25.0.0 — 2026-12-24
 
 ### Added
 
-- Kubernetes runs use a dedicated publication Lease.
-- The conductor supports a separate log directory.
-- The conductor can use BuildKit and registry tools for image builds and publication.
-- BuildKit builds reserve a shared worker Lease and update it during the build.
+- The repository supports a containerized release conductor and GHCR image publication.
+- The image builder can use shared BuildKit workers reserved by renewable Kubernetes Leases.
+- Kubernetes publication runs use a shared Lease and durable run state.
+- Repository sync can pull a completed staging push into a separate live checkout.
 
 ### Fixed
 
-- The packaging container includes both validators for signed repository metadata.
-- The container includes GitHub CLI for private publication notices.
-- Recovery pushes repository changes before it promotes `latest`.
-- BuildKit builds use Skopeo to resolve the CentOS digest without Docker.
+- Image publication validates the pushed registry digest.
+- BuildKit resolves CentOS base digests with Skopeo and uses separate registry tools.
+- Recovery pushes repository changes before it updates the GHCR `latest` tag.
+- Production installs include metadata validators, and rollback rejects unsafe Windows-style paths.
+- The packaging image includes GitHub CLI for publication notices.
 
 ### Changed
 
-- The project uses @eliware/common, @eliware/discord-webhook, and @eliware/test 24.0.0.
-- The test dependency uses the matching minimatch version range.
+- The project uses @eliware/common and @eliware/discord-webhook 25.0.1 and @eliware/test 25.0.0.
+- The conductor supports separate log storage and a startup preflight before wet runs.
+- The release guide documents CronJob recovery and BuildKit configuration.
+- The live repository pull uses fast-forward-only behavior after the staging push succeeds.
 
 ## 20.1.0 — 2026-12-18
 

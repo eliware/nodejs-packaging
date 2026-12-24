@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
 import writeRepositoryOutput from "./output.mjs";
+import pullLiveRepository from "./pull-live.mjs";
 
 export default function commitAndPushRepository({
   repositoryRoot,
+  liveRepositoryRoot,
   remote,
   branch,
   userName,
@@ -44,4 +46,5 @@ export default function commitAndPushRepository({
   }
   const push = runGit(["push", remote, `${branch}:${branch}`]);
   writeRepositoryOutput({ commitOutput, pushOutput: push.stdout, generation });
+  if (liveRepositoryRoot) pullLiveRepository(liveRepositoryRoot, run);
 }

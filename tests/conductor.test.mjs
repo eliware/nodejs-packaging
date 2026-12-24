@@ -1,6 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
-
 const discoverLatestRelease = jest.fn();
 const discoverLatestNpm = jest.fn();
 const prepareReleasePlan = jest.fn();
@@ -102,7 +101,6 @@ test("runs the dry-run plan without requiring a Discord webhook", async () => {
     log.mockRestore();
   }
 });
-
 test("uses defaults for a dry run that would build a release", async () => {
   const runtime = reset();
   prepareReleasePlan.mockImplementation(async ({ setStage }) => {
@@ -126,10 +124,12 @@ test("uses defaults for a dry run that would build a release", async () => {
     log.mockRestore();
   }
 });
-
 test("reports no updates during a wet run", async () => {
   const runtime = reset();
-  await execute(["--wet-run"], { NODEJS_REPOSITORY_URL: "https://nodejs.eliware.org" });
+  await execute(["--wet-run"], {
+    NODEJS_REPOSITORY_URL: "https://nodejs.eliware.org",
+    NODEJS_LIVE_REPOSITORY_ROOT: "/srv/repository/live",
+  });
   expect(hasDiscordWebhook).toHaveBeenCalled();
   expect(notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -145,6 +145,10 @@ test("reports no updates during a wet run", async () => {
     "bin/commit-publish-repository.mjs",
     "bin/build-image.mjs",
   ]);
+  expect(runtime.runNode).toHaveBeenCalledWith("bin/commit-publish-repository.mjs", [], {
+    NODEJS_REPOSITORY_ROOT: path.resolve("/var/eliware/nodejs-repository"),
+    NODEJS_LIVE_REPOSITORY_ROOT: path.resolve("/srv/repository/live"),
+  });
   expect(runtime.runNode).toHaveBeenCalledWith("bin/build-image.mjs", [
     "--version",
     "26.13.1",
@@ -153,7 +157,6 @@ test("reports no updates during a wet run", async () => {
   expect(runtime.releaseLock).toHaveBeenCalled();
   expect(deliverNotice).toHaveBeenCalledWith(expect.any(String), "26.13.1");
 });
-
 test("does not promote latest or deliver notices when repository recovery fails", async () => {
   const runtime = reset();
   deliverNotice.mockClear();
@@ -171,7 +174,6 @@ test("does not promote latest or deliver notices when repository recovery fails"
     error.mockRestore();
   }
 });
-
 test("keeps concurrent conductor invocations isolated", async () => {
   const dryRuntime = makeRuntime();
   const wetRuntime = makeRuntime();
@@ -250,7 +252,6 @@ test("runs the release workflow when updates exist", async () => {
     log.mockRestore();
   }
 });
-
 test("reports preflight failures and releases an acquired lock", async () => {
   const runtime = reset();
   hasDiscordWebhook.mockReturnValue(false);
@@ -274,7 +275,6 @@ test("reports preflight failures and releases an acquired lock", async () => {
     error.mockRestore();
   }
 });
-
 test("ignores repository HTTP URLs and reports lock acquisition errors", async () => {
   const runtime = reset();
   const errorLog = jest.spyOn(console, "error").mockImplementation(() => {});
