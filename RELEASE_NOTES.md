@@ -14,7 +14,7 @@
 - Image publication validates the pushed registry digest.
 - BuildKit resolves CentOS base digests with Skopeo and uses separate registry tools.
 - Recovery pushes repository changes before it updates the GHCR `latest` tag.
-- Production installs include metadata validators, and rollback rejects unsafe Windows-style paths.
+- Production installs include metadata validators, and rollback rejects paths outside a generation.
 - The packaging image includes GitHub CLI for publication notices.
 
 ### Changed
