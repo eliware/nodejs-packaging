@@ -17,6 +17,8 @@
 - The container workflow publishes versioned conductor images. It does not deploy those images.
 - Image builds check Node.js, npm, and npx before publication and verify the registry digest.
 - The conductor writes run state and logs to configurable paths and starts wet work only after its preflight passes.
+- The conductor no longer creates github issue notices for image publication.
+- The packaging workflow no longer uses knit to deploy repository pushes.
 
 ### Fixed
 
@@ -24,8 +26,6 @@
 - Image records must match the published RPM checksum and repository generation.
 - Rollback rejects unsafe paths and preserves recovery data when activation fails.
 - Failed Lease renewals stop release work, and expired buildkit worker Leases can be reclaimed.
-- The conductor no longer creates github issue notices for image publication.
-- The packaging workflow no longer uses knit to deploy repository pushes.
 
 ## 20.1.0 — 2026-12-18
 
