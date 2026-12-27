@@ -77,6 +77,16 @@ test("builds an image when its published base digest is missing", () => {
   expect(result.reason).toBe("base-image-update");
 });
 
+test("classifies a changed base digest when the image record is missing", () => {
+  const result = plan({
+    publishedImageDigest: null,
+    currentBaseImageDigest: `${base.slice(0, -1)}b`,
+  });
+  expect(result.baseImageUpdate).toBe(true);
+  expect(result.buildImage).toBe(true);
+  expect(result.reason).toBe("base-image-update");
+});
+
 test("builds an image when the base digest exists but the image digest does not", () => {
   const result = plan({ publishedImageDigest: null });
   expect(result.baseImageUpdate).toBe(false);

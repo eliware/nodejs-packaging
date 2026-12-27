@@ -80,7 +80,7 @@ It skips RPM and image builds when all three inputs match the published release.
 After it pushes a new repository generation, the conductor updates the GHCR `latest` tag.
 
 When a wet run finds no release changes, it reads the passed image record from the local catalog.
-It pulls the recorded versioned image and updates `latest` to the recorded digest.
+It creates and publishes the recorded Node.js version, then updates `latest` from the verified image digest.
 If the update fails after a repository push, a later wet no-op run retries it.
 
 The repository sync checks only publication paths: `.generations/`, `el10/`, `keys/`,
@@ -119,13 +119,13 @@ Read unit logs with `journalctl -u nodejs-packaging.service`.
 ## Publish the conductor container
 
 The tagged-container workflow runs when you push a version tag that matches `package.json.version`.
-For this package version, tag `26.0.0` as `v26.0.0`.
+For this package version, tag `27.0.0` as `v27.0.0`.
 The workflow runs `npm test`, builds the conductor container, and publishes it to GHCR.
 
 Pull the versioned conductor image with this command:
 
 ```sh
-docker pull ghcr.io/eliware/nodejs-packaging:v26.0.0
+docker pull ghcr.io/eliware/nodejs-packaging:v27.0.0
 ```
 
 Record the digest from the workflow summary when you deploy the container.
@@ -309,7 +309,7 @@ The backend reads the token and CA from `/var/run/secrets/kubernetes.io/servicea
 If a build fails while renewal works, the backend releases the Lease.
 If renewal fails, the backend stops the build and leaves the Lease until it expires.
 Before you remove an expired reservation, verify that the previous build and export have stopped.
-The backend waits 60 seconds when all workers have reservations.
+The backend checks all workers 13 times with five-second pauses between rounds.
 
 The Dockerfile checks Node.js, npm, and npx inside the image during each backend build.
 The conductor compares the published digest with the registry digest. It updates `latest` from

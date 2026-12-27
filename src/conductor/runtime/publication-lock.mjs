@@ -41,7 +41,13 @@ export default function publicationLock({
     if (!lease || lease.spec?.holderIdentity !== runId)
       throw new Error("Publication lock ownership changed");
     lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
-    if (!request("PUT", lease)) throw new Error("Publication lock ownership changed");
+    const updated = request("PUT", lease);
+    if (
+      !updated ||
+      updated.spec?.holderIdentity !== runId ||
+      updated.metadata?.resourceVersion === lease.metadata?.resourceVersion
+    )
+      throw new Error("Publication lock ownership changed");
     renewalError = undefined;
   }
 
@@ -63,6 +69,7 @@ export default function publicationLock({
         leaseController.abort(error);
       }
     }, 15000);
+    renewalTimer?.unref?.();
     return true;
   }
 

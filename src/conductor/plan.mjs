@@ -49,8 +49,8 @@ export default function planRelease({
     !publishedNpmVersion || compareNpmVersions(latestNpmVersion, publishedNpmVersion) > 0;
   const imagePublicationRepair = !publishedImageDigest;
   const baseImageUpdate =
-    !imagePublicationRepair &&
-    (!publishedBaseImageDigest || publishedBaseImageDigest !== currentBaseImageDigest);
+    publishedBaseImageDigest !== currentBaseImageDigest &&
+    Boolean(publishedBaseImageDigest || publishedImageDigest);
   const buildRpm = nodeUpdate || npmUpdate;
   const buildImage = buildRpm || imagePublicationRepair || baseImageUpdate;
   const reason =
@@ -61,7 +61,9 @@ export default function planRelease({
         : npmUpdate
           ? "npm-update"
           : imagePublicationRepair
-            ? "image-publication-repair"
+            ? baseImageUpdate
+              ? "base-image-update"
+              : "image-publication-repair"
             : baseImageUpdate
               ? "base-image-update"
               : "no-updates";

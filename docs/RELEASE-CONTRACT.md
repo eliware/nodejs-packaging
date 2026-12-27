@@ -86,7 +86,7 @@ Sign RPM files, RPM repository metadata, release manifests, and provenance recor
 Check the Node.js release, npm@latest, and the CentOS base digest once each day.
 Build an RPM and image when Node.js or npm has a newer version.
 Use the published RPM when only the CentOS base digest changes.
-Skip RPM and image builds when all three inputs match the published release. During a wet no-op run, pull the recorded versioned image and update the GHCR `latest` tag.
+Skip RPM and image builds when all three inputs match the published release. During a wet no-op run, create and publish the recorded Node.js version, then update the GHCR `latest` tag from its verified image digest.
 
 Run archive verification, RPM packaging, package checks, repository generation, signing, image builds,
 image checks, and publication in the conductor container. Use the staging Git checkout at

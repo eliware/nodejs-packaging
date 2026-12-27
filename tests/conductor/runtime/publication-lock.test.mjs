@@ -79,7 +79,7 @@ test("reclaims expired holders and renews an owned Lease", async () => {
     if (args.includes("PUT")) {
       lease = {
         ...JSON.parse(args[args.indexOf("--data-binary") + 1]),
-        metadata: { resourceVersion: "2" },
+        metadata: { resourceVersion: String(Number(lease.metadata.resourceVersion) + 1) },
       };
     }
     return `${JSON.stringify(lease)}\n200`;
