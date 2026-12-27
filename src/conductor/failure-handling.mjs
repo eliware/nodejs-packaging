@@ -1,5 +1,6 @@
-import setFailureExitStatus from "./failure/exit-status.mjs";
 import reportConductorFailure from "./failure/report.mjs";
+import handleCleanupFailure from "./failure/cleanup-error.mjs";
+import handleWorkflowFailure from "./failure/workflow-error.mjs";
 
 export default async function runConductorBoundary({
   run,
@@ -14,19 +15,12 @@ export default async function runConductorBoundary({
   } catch (error) {
     failure = error;
     const failureState = getFailureState();
-    setFailureExitStatus();
-    try {
-      await reportFailure({ error, ...failureState, log });
-    } catch (reportError) {
-      log.error(`[conductor] failure reporting failed: ${reportError.message}`);
-    }
+    await handleWorkflowFailure(error, failureState, reportFailure, log);
   } finally {
     try {
       await cleanup();
     } catch (error) {
-      setFailureExitStatus();
-      if (failure) log.error(`[conductor] cleanup failed: ${error.message}`);
-      else await reportFailure({ error, ...getFailureState(), log });
+      await handleCleanupFailure({ error, failure, getFailureState, reportFailure, log });
     }
   }
 }

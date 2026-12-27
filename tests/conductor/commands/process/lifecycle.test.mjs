@@ -119,3 +119,12 @@ test("waits for stream closure before returning captured output", async () => {
     stderr: "err",
   });
 });
+
+test("rejects when an output callback throws", async () => {
+  const failure = new Error("output callback failed");
+  handlers.onStdout.mockImplementationOnce(() => {
+    throw failure;
+  });
+  spawn.mockImplementationOnce(() => childWith());
+  await expect(runProcess("tool", [], { env: process.env, ...handlers })).rejects.toBe(failure);
+});
