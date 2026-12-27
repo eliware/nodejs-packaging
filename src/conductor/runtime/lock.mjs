@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import createConductorReleaseLock from "./release/lock.mjs";
+import recoverStaleLock from "./lock/recovery.mjs";
 
 export default function conductorLock({
   stateRoot,
@@ -28,28 +28,16 @@ export default function conductorLock({
       await createDirectory(lockPath);
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      let stale = false;
-      try {
-        const owner = JSON.parse(await readOwner(path.join(lockPath, "owner.json"), "utf8"));
-        stale =
-          !Number.isSafeInteger(owner.pid) || owner.pid < 1 || !(await isProcessAlive(owner.pid));
-      } catch (ownerError) {
-        if (ownerError.code === "ENOENT") {
-          const lockInfo = await getInfo(lockPath);
-          stale = Date.now() - lockInfo.mtimeMs > 5 * 60 * 1000;
-        } else if (ownerError instanceof SyntaxError) stale = false;
-        else throw ownerError;
-      }
-      if (!stale) throw new Error(`conductor lock is held: ${lockPath}`, { cause: error });
-      const stalePath = `${lockPath}.stale-${runId}-${randomUUID()}`;
-      try {
-        await moveStaleLock(lockPath, stalePath);
-      } catch (moveError) {
-        if (moveError.code === "ENOENT")
-          throw new Error(`conductor lock is held: ${lockPath}`, { cause: moveError });
-        throw moveError;
-      }
-      await rm(stalePath, { recursive: true, force: true });
+      await recoverStaleLock({
+        lockPath,
+        runId,
+        readOwner,
+        getInfo,
+        isProcessAlive,
+        moveStaleLock,
+        removeStaleLock: rm,
+        heldError: new Error(`conductor lock is held: ${lockPath}`, { cause: error }),
+      });
       try {
         await createDirectory(lockPath);
       } catch (createError) {
