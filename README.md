@@ -24,7 +24,7 @@ Builds and publishes signed RPM packages and runtime images for Node.js with rel
 The conductor checks stable Node.js 26, npm, and the CentOS Stream 10 base image. It packages official Node.js x64 binaries as signed RPMs.
 
 It builds an RPM and image when Node.js or npm changes. It reuses the RPM when only the base image changes.
-It skips RPM and image builds when all checked inputs match. Wet no-op runs also update the GHCR `latest` tag.
+It skips RPM and image builds when all checked inputs match.
 On a matching version tag, the workflow tests and publishes the conductor container to GHCR. It does not deploy the container.
 
 ## Requirements
