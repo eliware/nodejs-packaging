@@ -1,19 +1,20 @@
 import createBuildkitTools from "./buildkit/tools.mjs";
 import createBuildkitRegistry from "./buildkit/registry.mjs";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import createImageRecordData from "./record-data.mjs";
 import writeImageRecord from "./record.mjs";
 import resolveImageOutputPath from "./output-path.mjs";
 import withBuilder from "./buildkit/pool.mjs";
 import runBuild from "./buildkit/run.mjs";
+import writeBuildkitContext from "./buildkit/context.mjs";
 
 const { runImageTool, buildkitConnection } = createBuildkitTools();
 
 async function buildWithBuildkit(input, dependencies = {}) {
   const run = dependencies.run || runImageTool;
   const read = dependencies.read || readFile;
-  const write = dependencies.write || writeFile;
+  const write = dependencies.write;
   const save = dependencies.save || writeImageRecord;
   const env = dependencies.env || process.env;
   const reserve = dependencies.reserve || withBuilder;
@@ -34,8 +35,7 @@ async function buildWithBuildkit(input, dependencies = {}) {
     deferLatest,
     args,
   } = input;
-  await write(path.join(context, "eliware-node26.rpm"), rpmData);
-  await write(path.join(context, "RPM-GPG-KEY-ELIWARE-NODEJS"), publicKeyData);
+  await writeBuildkitContext(context, rpmData, publicKeyData, write);
   const metadataPath = path.join(context, "buildkit-metadata.json");
   const image = `${target.image}:${version}`;
   const output = pushImage
