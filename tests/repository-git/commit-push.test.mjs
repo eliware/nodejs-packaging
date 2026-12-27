@@ -10,7 +10,7 @@ function input(overrides = {}) {
     repositoryRoot: "/virtual/repository",
     remote: "origin",
     branch: "main",
-    userName: "Eliware",
+    userName: "eliware",
     userEmail: "nodejs-release@eliware.org",
     generation: "generation-1",
     ...overrides,
@@ -73,7 +73,7 @@ test("commits allowed repository paths and pushes the configured branch", () => 
       "git",
       [
         "-c",
-        "user.name=Eliware",
+        "user.name=eliware",
         "-c",
         "user.email=nodejs-release@eliware.org",
         "commit",

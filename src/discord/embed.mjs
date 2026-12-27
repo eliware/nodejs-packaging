@@ -13,7 +13,7 @@ function createConductorEmbed(
       value: String(field.value || "—").slice(0, 1024),
       inline: field.inline !== false,
     })),
-    author: { name: "Eliware Node.js Release Conductor" },
+    author: { name: "eliware Node.js Release Conductor" },
     footer: { text: "Certified Node.js 26 release · nodejs.eliware.org" },
     timestamp,
   };

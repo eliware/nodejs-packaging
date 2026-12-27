@@ -1,5 +1,18 @@
 # Release Notes
 
+## 26.0.0 — 2026-12-27
+
+### Added
+
+- The project uses @eliware/common, @eliware/discord-webhook, and @eliware/test 26.0.0.
+
+### Changed
+
+- The package updates its eliware dependencies to the 26.0.0 release set.
+- The release pipeline packages Node.js 26 and publishes the versioned image `ghcr.io/eliware/nodejs-packaging:v26.0.0`.
+- Reader-facing prose uses lowercase eliware project names.
+- The release checklist includes the project name corrections before Marketing inspection.
+
 ## 25.0.0 — 2026-12-24
 
 ### Added

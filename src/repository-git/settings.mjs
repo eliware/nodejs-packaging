@@ -5,7 +5,7 @@ export default function repositoryGitSettings(env = process.env) {
     repositoryRoot: path.resolve(env.NODEJS_REPOSITORY_ROOT || "/var/eliware/nodejs-repository"),
     remote: env.NODEJS_REPOSITORY_GIT_REMOTE || "origin",
     branch: env.NODEJS_REPOSITORY_GIT_BRANCH || "main",
-    userName: env.NODEJS_REPOSITORY_GIT_USER_NAME || "Eliware",
+    userName: env.NODEJS_REPOSITORY_GIT_USER_NAME || "eliware",
     userEmail: env.NODEJS_REPOSITORY_GIT_USER_EMAIL || "nodejs-release@eliware.org",
   };
 }

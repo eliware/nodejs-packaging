@@ -14,7 +14,7 @@ Image builds use only the local repository checkout.
 
 ## Development and validation
 
-Run `npm test` for Jest tests, lint, format, dependency, and eliware convention checks.
+Run `npm test` for Jest tests, lint, format, dependency, and convention checks for eliware.
 Run `npm test -- tests/conductor.test.mjs` to run one focused test file.
 Run `npm test -- tests/conductor.test.mjs tests/prepare-release.test.mjs` to run multiple test files.
 Run `npm run lint`, `npm run format:check`, or `npm run audit` to run one validation stage.
@@ -48,7 +48,7 @@ Set these environment variables when their defaults do not match the host:
 | `DISCORD_WEBHOOK`                  | None                                          | Fallback for one or more comma-delimited webhook URLs.                         |
 | `NODEJS_REPOSITORY_GIT_REMOTE`     | `origin`                                      | Optional. Set the Git remote for the repository data push.                     |
 | `NODEJS_REPOSITORY_GIT_BRANCH`     | `main`                                        | Optional. Set the target branch for the repository data push.                  |
-| `NODEJS_REPOSITORY_GIT_USER_NAME`  | `Eliware`                                     | Optional. Set the commit author name for repository data.                      |
+| `NODEJS_REPOSITORY_GIT_USER_NAME`  | `eliware`                                     | Optional. Set the commit author name for repository data.                      |
 | `NODEJS_REPOSITORY_GIT_USER_EMAIL` | `nodejs-release@eliware.org`                  | Optional. Set the commit author email for repository data.                     |
 | `NODEJS_CONDUCTOR_LOG_DIR`         | Set by the conductor                          | Internal. Names the directory for command logs.                                |
 | `NODEJS_CONDUCTOR_RUN_ID`          | Set by the conductor                          | Internal. Identifies the active run and its published logs.                    |
@@ -125,7 +125,7 @@ The workflow runs `npm test`, builds the conductor container, and publishes it t
 Pull the versioned conductor image with this command:
 
 ```sh
-docker pull ghcr.io/eliware/nodejs-packaging:v25.0.0
+docker pull ghcr.io/eliware/nodejs-packaging:v26.0.0
 ```
 
 Record the digest from the workflow summary when you deploy the container.
@@ -195,7 +195,7 @@ Configure the signed repository on a CentOS Stream 10 x86_64 host:
 sudo rpm --import https://nodejs.eliware.org/keys/RPM-GPG-KEY-ELIWARE-NODEJS
 sudo tee /etc/yum.repos.d/eliware-nodejs.repo >/dev/null <<'EOF'
 [eliware-nodejs]
-name=Eliware Node.js 26
+name=eliware Node.js 26
 baseurl=https://nodejs.eliware.org/el10/x86_64/stable/
 enabled=1
 gpgcheck=1

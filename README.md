@@ -49,7 +49,7 @@ Follow [AGENTS.md](AGENTS.md) when contributing changes.
 
 ## Testing
 
-Run `npm test` for tests, lint checks, format checks, dependency checks, and eliware conventions.
+Run `npm test` for tests, lint checks, format checks, dependency checks, and conventions for eliware.
 Run `npm test -- tests/conductor.test.mjs` to run one focused test file.
 
 ## Troubleshooting

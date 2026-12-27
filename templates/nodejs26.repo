@@ -1,5 +1,5 @@
 [nodejs26]
-name=Eliware Node.js 26 for CentOS Stream 10
+name=eliware Node.js 26 for CentOS Stream 10
 baseurl=https://nodejs.eliware.org/el10/x86_64/stable/
 enabled=1
 gpgcheck=1

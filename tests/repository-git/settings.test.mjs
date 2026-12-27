@@ -11,7 +11,7 @@ test("resolves default and configured Git settings", () => {
     repositoryRoot: path.resolve("/var/eliware/nodejs-repository"),
     remote: "origin",
     branch: "main",
-    userName: "Eliware",
+    userName: "eliware",
     userEmail: "nodejs-release@eliware.org",
   });
   expect(
