@@ -1,5 +1,6 @@
 import { cp, lstat, readlink, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import cleanupSnapshot from "./cleanup.mjs";
 
 export default async function createSnapshotState(destinations, inspectPointer = lstat) {
   const previous = new Map();
@@ -21,11 +22,7 @@ export default async function createSnapshotState(destinations, inspectPointer =
       }
     }
   } catch (error) {
-    await Promise.allSettled(
-      [...previous.values()]
-        .filter((snapshot) => snapshot.type === "path")
-        .map((snapshot) => rm(snapshot.backup, { recursive: true, force: true })),
-    );
+    await cleanupSnapshot(previous);
     throw error;
   }
   return previous;
