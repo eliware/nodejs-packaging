@@ -4,14 +4,16 @@
 
 ### Added
 
-- The project uses @eliware/common, @eliware/discord-webhook, and @eliware/test 26.0.0.
+- The release contract documents public runtime image access, build inputs, and the boundary between publication and deployment.
 
 ### Changed
 
-- The package updates its eliware dependencies to the 26.0.0 release set.
-- The release pipeline packages Node.js 26 and publishes the versioned image `ghcr.io/eliware/nodejs-packaging:v26.0.0`.
-- Reader-facing prose uses lowercase eliware project names.
-- The release checklist includes the project name corrections before Marketing inspection.
+- The conductor container release uses package version tag `v26.0.0`.
+- Reader-facing documentation uses lowercase eliware project names.
+
+### Fixed
+
+- The conductor waits for command output handlers and reports their failures when the process exits.
 
 ## 25.0.0 — 2026-12-24
 
