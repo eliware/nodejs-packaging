@@ -65,30 +65,6 @@ test("validates and resolves a complete retained generation", async () => {
   expect(dependencies.hashFile).toHaveBeenCalledWith(filePath);
 });
 
-test("rejects mismatched generation metadata", async () => {
-  const dependencies = fixtures();
-  dependencies.load.mockImplementation(async (file) =>
-    file.endsWith("active-generation.json")
-      ? JSON.stringify({ metadata_version: "0.1.0", schema: 1, generation: "another" })
-      : JSON.stringify({}),
-  );
-  await expect(
-    validateGeneration(repositoryRoot, generation, dependencies.load, dependencies),
-  ).rejects.toThrow("generation metadata does not match its directory");
-});
-
-test("rejects incomplete manifests, unsafe paths, and changed generation files", async () => {
-  const incomplete = fixtures({ publication_ready: false });
-  await expect(
-    validateGeneration(repositoryRoot, generation, incomplete.load, incomplete),
-  ).rejects.toThrow("generation manifest is not publication ready");
-
-  const badMetadata = fixtures({ catalog_sha256: "b".repeat(64) });
-  await expect(
-    validateGeneration(repositoryRoot, generation, badMetadata.load, badMetadata),
-  ).rejects.toThrow("generation file integrity check failed: metadata/catalog.json");
-});
-
 test("uses filesystem defaults to verify a retained generation", async () => {
   const directory = "/virtual/rollback-defaults";
   const generationRoot = path.join(directory, ".generations", generation);

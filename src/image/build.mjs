@@ -7,8 +7,8 @@ import parseImageArguments from "./arguments.mjs";
 import runImageBackend from "./backend.mjs";
 import loadImageBuildInputs from "./build-support/inputs.mjs";
 import resolveImageBuildBase from "./build-support/base.mjs";
-import buildDockerBackend from "./build/docker.mjs";
-import buildBuildkitBackend from "./build/buildkit.mjs";
+import buildDockerBackend from "./backend/docker.mjs";
+import buildBuildkitBackend from "./backend/buildkit.mjs";
 export default async function main(argv) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   const { args, version, pushImage } = parseImageArguments(argv);

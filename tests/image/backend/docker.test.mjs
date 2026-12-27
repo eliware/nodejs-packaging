@@ -11,7 +11,7 @@ jest.unstable_mockModule("../../../src/image/docker/publish.mjs", () => ({
 jest.unstable_mockModule("../../../src/image/docker/runtime-check.mjs", () => ({
   default: verifyBuiltImage,
 }));
-const { default: buildDockerBackend } = await import("../../../src/image/build/docker.mjs");
+const { default: buildDockerBackend } = await import("../../../src/image/backend/docker.mjs");
 
 test("builds, verifies, and publishes through the Docker backend", async () => {
   const input = {
