@@ -8,6 +8,7 @@ import conductorRuntime from "./conductor/runtime.mjs";
 import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
 import runConductorBoundary from "./conductor/failure-handling.mjs";
 import validateConductorPreflight from "./conductor/runtime/preflight.mjs";
+import recoverNoOpRelease from "./conductor/release/no-op.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
@@ -55,24 +56,18 @@ export default async function runConductor({
         return;
       }
       if (plan.noOp) {
-        stage = "repository-commit-push";
-        await runNode("bin/commit-publish-repository.mjs", [], {
-          NODEJS_REPOSITORY_ROOT: repositoryRoot,
-          ...(liveRepositoryRoot ? { NODEJS_LIVE_REPOSITORY_ROOT: liveRepositoryRoot } : {}),
-        });
-        stage = "image-latest";
-        await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
-        await notifyConductor({
-          title: "No updates available",
-          description:
-            "No package or image changes were found. The mutable image tag was synchronized.",
-          status: "success",
-          fields: [
-            { name: "Run", value: runId },
-            { name: "Status", value: "No-op" },
-            { name: "Node.js", value: release.node_version },
-            { name: "npm", value: npmRelease.version },
-          ],
+        await recoverNoOpRelease({
+          release,
+          npmRelease,
+          runId,
+          nodeVersion,
+          repositoryRoot,
+          liveRepositoryRoot,
+          runNode,
+          notifyConductor,
+          setStage: (value) => {
+            stage = value;
+          },
         });
         return;
       }
