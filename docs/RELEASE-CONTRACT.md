@@ -30,6 +30,16 @@ Use the upstream Linux x64 archive as `Source0`. Do not run `configure`, `make`,
 
 ## Runtime image
 
+Publish the public `ghcr.io/eliware/centos10-node26` runtime image for CentOS Stream 10 on x86_64.
+Pull it from GHCR without credentials. Use it as a runtime base image for Node.js applications.
+Publication does not grant deployment permission. The deployment owner controls each rollout and verifies the deployed image.
+
+Build from the active local repository generation. The build uses its matching signed RPM and public signing key.
+It also uses the Node.js version, bundled npm version, source checksum, repository generation, and CentOS Stream 10 base image digest.
+The RPM architecture is x86_64. The build verifies the checksum, signature, package name, version, and architecture before installation.
+
+Run the shared [container smoke procedure](https://github.com/eliware/skills/blob/main/docs/inspection-policy.md#test-container-images) before handoff.
+
 Publish `ghcr.io/eliware/centos10-node26` with the Node.js version tag and the `latest` tag.
 Point both tags to the same image digest. Update `latest` for each new stable Node.js 26 release.
 Resolve `quay.io/centos/centos:stream10` to its digest. Build from that immutable digest.
