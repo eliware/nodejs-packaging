@@ -2,12 +2,10 @@ import createBuildkitTools from "./buildkit/tools.mjs";
 import createBuildkitRegistry from "./buildkit/registry.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import createImageRecordData from "./record-data.mjs";
-import writeImageRecord from "./record.mjs";
-import resolveImageOutputPath from "./output-path.mjs";
 import withBuilder from "./buildkit/pool.mjs";
 import runBuild from "./buildkit/run.mjs";
 import writeBuildkitContext from "./buildkit/context.mjs";
+import saveBuildkitRecord from "./buildkit/record.mjs";
 
 const { runImageTool, buildkitConnection } = createBuildkitTools();
 
@@ -15,7 +13,9 @@ async function buildWithBuildkit(input, dependencies = {}) {
   const run = dependencies.run || runImageTool;
   const read = dependencies.read || readFile;
   const write = dependencies.write;
-  const save = dependencies.save || writeImageRecord;
+  const save = dependencies.save;
+  const createRecord = dependencies.createRecord;
+  const resolveOutputPath = dependencies.resolveOutputPath;
   const env = dependencies.env || process.env;
   const reserve = dependencies.reserve || withBuilder;
   const build =
@@ -82,26 +82,28 @@ async function buildWithBuildkit(input, dependencies = {}) {
     throw new Error("BuildKit did not report a valid image config digest");
   let registry = null;
   if (pushImage) {
-    registry = metadata["containerimage.digest"];
-    const registryTools = createBuildkitRegistry(run);
-    if (
-      !/^sha256:[a-f0-9]{64}$/.test(registry || "") ||
-      registryTools.registryDigest(image) !== registry
-    )
-      throw new Error("BuildKit image digest does not match the registry");
-    if (!deferLatest) registryTools.promoteImage(target.image, registry);
+    registry = createBuildkitRegistry(run).verifyBuildkitImage(
+      target.image,
+      image,
+      metadata["containerimage.digest"],
+      deferLatest,
+    );
   }
-  const record = createImageRecordData({
-    target,
-    pushImage,
-    version,
-    publishedRelease,
-    baseImage,
-    baseDigest,
-    inspect: { Id: configDigest },
-    registryDigest: registry,
-  });
-  await save(resolveImageOutputPath(args, root, version), record);
+  await saveBuildkitRecord(
+    {
+      args,
+      root,
+      version,
+      target,
+      pushImage,
+      publishedRelease,
+      baseImage,
+      baseDigest,
+      configDigest,
+      registryDigest: registry,
+    },
+    { save, createRecord, resolveOutputPath },
+  );
 }
 
 export default function createBuildkit() {

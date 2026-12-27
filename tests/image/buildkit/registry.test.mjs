@@ -31,3 +31,20 @@ test("promotes and verifies the latest image tag", () => {
     "does not match",
   );
 });
+
+test("verifies the BuildKit digest and promotes the image when requested", () => {
+  const run = jest.fn().mockReturnValue(digest);
+  const registry = createBuildkitRegistry(run);
+  expect(
+    registry.verifyBuildkitImage("registry/image", `registry/image:26.15.1`, digest, true),
+  ).toBe(digest);
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(() =>
+    registry.verifyBuildkitImage("registry/image", "registry/image:26.15.1", "invalid", true),
+  ).toThrow("BuildKit image digest does not match the registry");
+  run.mockClear();
+  expect(
+    registry.verifyBuildkitImage("registry/image", "registry/image:26.15.1", digest, false),
+  ).toBe(digest);
+  expect(run).toHaveBeenCalledTimes(3);
+});

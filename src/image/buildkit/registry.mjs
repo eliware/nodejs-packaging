@@ -21,5 +21,12 @@ export default function createBuildkitRegistry(run) {
     return latest;
   }
 
-  return { registryDigest, promoteImage };
+  function verifyBuildkitImage(repository, image, digest, deferLatest) {
+    if (!/^sha256:[a-f0-9]{64}$/.test(digest || "") || registryDigest(image) !== digest)
+      throw new Error("BuildKit image digest does not match the registry");
+    if (!deferLatest) promoteImage(repository, digest);
+    return digest;
+  }
+
+  return { registryDigest, promoteImage, verifyBuildkitImage };
 }

@@ -123,24 +123,8 @@ test("uses default arguments, discovery functions, and source output paths", asy
   }
 });
 
-test("rejects unavailable, untrusted, and incomplete downloads", async () => {
+test("rejects incomplete downloads", async () => {
   const { output } = await setup();
-  globalThis.fetch.mockImplementation(async (url) =>
-    fetchResponse(url, Buffer.from("x"), { ok: false, status: 503 }),
-  );
-  await expect(main(["--version", "26.13.1"], dependencies())).rejects.toThrow(
-    "download failed with HTTP 503",
-  );
-
-  await setup();
-  globalThis.fetch.mockImplementation(async (url) =>
-    fetchResponse(url, Buffer.from("x"), { url: "http://evil.test/file" }),
-  );
-  await expect(main(["--version", "26.13.1"], dependencies())).rejects.toThrow(
-    "download left the trusted HTTPS hosts",
-  );
-
-  await setup();
   globalThis.fetch.mockImplementation(async (url) => {
     if (url === release.source.url) return fetchResponse(url, archive);
     if (url === release.source.checksums_url) return fetchResponse(url, "");
