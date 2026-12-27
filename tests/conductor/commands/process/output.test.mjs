@@ -23,3 +23,35 @@ test("returns empty output when child streams are inherited", () => {
     stderr: "",
   });
 });
+
+test("ignores absent handlers and waits for asynchronous handlers", async () => {
+  const child = new EventEmitter();
+  child.stdout = new PassThrough();
+  child.stderr = new PassThrough();
+  const onStderr = jest.fn(async () => {});
+  const output = collectProcessOutput(child, undefined, onStderr);
+  child.stdout.end("out");
+  child.stderr.end("err");
+  await expect(output.waitForHandlers()).resolves.toBeUndefined();
+  expect(output).toEqual({ stdout: "out", stderr: "err" });
+  expect(onStderr).toHaveBeenCalledWith("err");
+});
+
+test.each(["throws", "rejects"])(
+  "reports output-handler errors when the handler %s",
+  async (mode) => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    const failure = new Error("output handler failed");
+    const handler =
+      mode === "throws"
+        ? () => {
+            throw failure;
+          }
+        : () => Promise.reject(failure);
+    const output = collectProcessOutput(child, handler);
+    child.stdout.end("out");
+    await expect(output.waitForHandlers()).rejects.toBe(failure);
+    expect(output.stdout).toBe("out");
+  },
+);

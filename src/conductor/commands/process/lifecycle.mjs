@@ -23,6 +23,7 @@ export default function runProcessLifecycle(command, args, options) {
         return;
       }
       try {
+        await output.waitForHandlers();
         const failureDetail = (await options.onExit?.({ code, signal, ...output })) || "";
         if (code === 0) resolve({ code, ...output });
         else

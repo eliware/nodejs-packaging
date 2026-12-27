@@ -119,7 +119,7 @@ Read unit logs with `journalctl -u nodejs-packaging.service`.
 ## Publish the conductor container
 
 The tagged-container workflow runs when you push a version tag that matches `package.json.version`.
-For example, tag version `25.0.0` as `v25.0.0`.
+For this package version, tag `26.0.0` as `v26.0.0`.
 The workflow runs `npm test`, builds the conductor container, and publishes it to GHCR.
 
 Pull the versioned conductor image with this command:
