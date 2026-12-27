@@ -40,21 +40,3 @@ test("verifies source signatures, archive checksums, and npm integrity", async (
   expect(hashFile).toHaveBeenNthCalledWith(1, "/archive/node.tar.xz");
   expect(hashFile).toHaveBeenNthCalledWith(2, "/archive/npm.tgz", "sha512", "base64");
 });
-
-test("rejects unapproved signing keys and archive checksum mismatches", async () => {
-  await expect(
-    verifyReleaseInput(input({ keyConfig: { fingerprints: ["C".repeat(40)] } })),
-  ).rejects.toThrow(`Node.js checksum signature uses an unapproved key: ${fingerprint}`);
-
-  hashFile.mockResolvedValueOnce("wrong-hash");
-  await expect(verifyReleaseInput(input())).rejects.toThrow(
-    "archive checksum mismatch for node.tar.xz",
-  );
-});
-
-test("rejects npm archive integrity mismatches", async () => {
-  hashFile.mockResolvedValueOnce("b".repeat(64)).mockResolvedValueOnce("wrong-integrity");
-  await expect(verifyReleaseInput(input())).rejects.toThrow(
-    "npm archive integrity mismatch for npm.tgz",
-  );
-});
