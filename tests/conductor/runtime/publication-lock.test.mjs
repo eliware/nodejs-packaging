@@ -173,7 +173,10 @@ test("reports both renewal and release conflicts", async () => {
     if (args.includes("PUT")) {
       puts += 1;
       if (puts > 1) return "{}\n409";
-      lease = JSON.parse(args[args.indexOf("--data-binary") + 1]);
+      lease = {
+        ...JSON.parse(args[args.indexOf("--data-binary") + 1]),
+        metadata: { resourceVersion: String(puts + 1) },
+      };
     }
     return `${JSON.stringify(lease)}\n200`;
   });
@@ -207,7 +210,10 @@ test("reports renewal failure when another actor already cleared the holder", as
       if (gets === 3) lease = { ...lease, spec: { holderIdentity: "" } };
       return `${JSON.stringify(lease)}\n200`;
     }
-    lease = JSON.parse(args[args.indexOf("--data-binary") + 1]);
+    lease = {
+      ...JSON.parse(args[args.indexOf("--data-binary") + 1]),
+      metadata: { resourceVersion: "2" },
+    };
     return `${JSON.stringify(lease)}\n200`;
   });
   const lock = publicationLock({

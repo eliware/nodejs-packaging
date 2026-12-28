@@ -41,7 +41,7 @@ The RPM architecture is x86_64. The build verifies the checksum, signature, pack
 Run the shared [container smoke procedure](https://github.com/eliware/skills/blob/main/docs/inspection-policy.md#test-container-images) before handoff.
 
 Publish `ghcr.io/eliware/centos10-node26` with the Node.js version tag and the `latest` tag.
-Point both tags to the same image digest. Update `latest` for each new stable Node.js 26 release.
+Update `latest` to the version tag's digest after the repository push succeeds. Keep the current `latest` digest when publication or the repository push fails.
 Resolve `quay.io/centos/centos:stream10` to its digest. Build from that immutable digest.
 
 Copy the matching signed RPM from the active local repository generation into the image build context.

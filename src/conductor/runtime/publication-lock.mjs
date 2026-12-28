@@ -69,7 +69,8 @@ export default function publicationLock({
     spec.renewTime = spec.acquireTime;
     spec.leaseDurationSeconds = 90;
     const claimed = request("PUT", lease);
-    if (!ownsLease(claimed, lease.spec)) throw new Error("Publication lock is held");
+    if (!ownsLease(claimed, lease.spec, lease.metadata.resourceVersion))
+      throw new Error("Publication lock is held");
     renewalTimer = interval(() => {
       try {
         renewLock();
