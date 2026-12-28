@@ -12,6 +12,13 @@ test("validates entry fields and returns a safe file path", () => {
   });
 });
 
+test("returns a safe path for a valid entry without an optional size", () => {
+  expect(validateManifestEntry(root, { path: "el10/node.rpm", sha256: hash })).toEqual({
+    relative: "el10/node.rpm",
+    file: path.resolve(root, "el10/node.rpm"),
+  });
+});
+
 test.each([
   null,
   { path: 4, sha256: hash, size: 4 },
