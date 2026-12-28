@@ -3,8 +3,9 @@ import { expect, jest, test } from "@jest/globals";
 const runDocker = jest.fn();
 const publishImage = jest.fn();
 const promoteImage = jest.fn();
+const registryDigest = jest.fn();
 jest.unstable_mockModule("../../../src/image/buildkit.mjs", () => ({
-  default: () => ({ promoteImage }),
+  default: () => ({ promoteImage, registryDigest }),
 }));
 jest.unstable_mockModule("../../../src/image/docker.mjs", () => ({ default: runDocker }));
 jest.unstable_mockModule("../../../src/image/publish.mjs", () => ({ default: publishImage }));
@@ -16,9 +17,26 @@ test("promotes the registry digest through BuildKit without Docker", async () =>
   const previous = process.env.NODEJS_IMAGE_BACKEND;
   process.env.NODEJS_IMAGE_BACKEND = "buildkit";
   promoteImage.mockReturnValue(digest);
+  registryDigest.mockReturnValue(digest);
   try {
     await expect(publishLatestImage("image:version", "image", digest)).resolves.toBe(digest);
     expect(promoteImage).toHaveBeenCalledWith("image", digest);
+  } finally {
+    if (previous === undefined) delete process.env.NODEJS_IMAGE_BACKEND;
+    else process.env.NODEJS_IMAGE_BACKEND = previous;
+  }
+});
+
+test("rejects stale BuildKit version tags before promoting latest", async () => {
+  const previous = process.env.NODEJS_IMAGE_BACKEND;
+  process.env.NODEJS_IMAGE_BACKEND = "buildkit";
+  promoteImage.mockClear();
+  registryDigest.mockReturnValue("sha256:stale");
+  try {
+    await expect(publishLatestImage("image:version", "image", digest)).rejects.toThrow(
+      `versioned image digest does not match ${digest}`,
+    );
+    expect(promoteImage).not.toHaveBeenCalled();
   } finally {
     if (previous === undefined) delete process.env.NODEJS_IMAGE_BACKEND;
     else process.env.NODEJS_IMAGE_BACKEND = previous;
