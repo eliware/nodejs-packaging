@@ -18,7 +18,7 @@ jest.unstable_mockModule("node:fs", () => ({
     ),
 }));
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync }));
-const { default: main } = await import("../../../src/publish/image/record.mjs");
+const { default: main } = await import("../../../src/publish/image/entrypoint.mjs");
 const { default: activateGeneration } =
   await import("../../../src/publish/activate-generation.mjs");
 const digest = `sha256:${"a".repeat(64)}`;

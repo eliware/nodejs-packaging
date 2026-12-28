@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import publishLatestImageCommand from "./publish/command.mjs";
+import publishLatestImage from "./publish/entrypoint.mjs";
 import parseImageArguments from "./arguments.mjs";
 import runImageBackend from "./backend.mjs";
 import loadImageBuildInputs from "./build-support/inputs.mjs";
@@ -18,7 +18,7 @@ export default async function main(argv) {
     process.env.NODEJS_REPOSITORY_ROOT || "/var/eliware/nodejs-repository",
   );
   if (args.has("publish-latest")) {
-    await publishLatestImageCommand({ root, version, repository: target.image, repositoryRoot });
+    await publishLatestImage({ root, version, repository: target.image, repositoryRoot });
     return;
   }
 

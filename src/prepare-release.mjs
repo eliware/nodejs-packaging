@@ -1,5 +1,3 @@
-import discoverLatestRelease from "./discover/release.mjs";
-import discoverLatestNpm from "./discover/npm.mjs";
 import resolveReleaseVersion from "./prepare/release-source.mjs";
 import downloadReleaseInputs from "./prepare/download-inputs.mjs";
 import loadReleaseKeyConfig from "./prepare/key-config.mjs";
@@ -10,17 +8,17 @@ import prepareReleaseDirectories from "./prepare/directories.mjs";
 import loadPrepareArguments from "./prepare/arguments.mjs";
 import writePrepareReleaseOutput from "./prepare-release/output.mjs";
 import resolveProjectRoot from "./prepare/root-path.mjs";
+import selectReleaseDiscovery from "./prepare/discovery.mjs";
 export default async function main(argv = process.argv.slice(2), dependencies = {}) {
   const root = resolveProjectRoot(import.meta.url);
   const keyConfig = await loadReleaseKeyConfig(root);
   const outputRoot = resolveSourceDirectory(root, process.env.NODEJS_SOURCE_DIR);
-  const discoverRelease =
-    dependencies.discoverLatestRelease || ((version) => discoverLatestRelease(fetch, version));
+  const { release: discoverRelease, npm: discoverNpm } = selectReleaseDiscovery(dependencies);
   const selected = await discoverRelease();
   const { version, allowOlder, npmVersion } = loadPrepareArguments(argv, selected);
 
   const release = await resolveReleaseVersion(version, selected, allowOlder, discoverRelease);
-  const npmRelease = await (dependencies.discoverLatestNpm || discoverLatestNpm)(npmVersion);
+  const npmRelease = await discoverNpm(npmVersion);
   const {
     outputDir,
     archivePath,

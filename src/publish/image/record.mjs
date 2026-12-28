@@ -4,16 +4,15 @@ import writeImageRecords from "./records.mjs";
 import writeImageManifest from "./manifest.mjs";
 import writeRepositoryIndex from "../../generate/write-index.mjs";
 import activateGeneration from "../activate-generation.mjs";
-import loadImagePublicationInput from "./input.mjs";
 import imageGeneration from "./generation.mjs";
 import pruneGenerations from "../retention.mjs";
 import writeImagePublicationOutput from "./result.mjs";
 const files = publishFilesystemModule();
 const { runImageGeneration } = imageGeneration();
-export default async function main(argv = process.argv.slice(2), dependencies = {}) {
-  const { repositoryRoot, keyFingerprint, gpgHome, image, oldRoot } =
-    await loadImagePublicationInput(argv);
-
+export default async function publishImageGeneration(
+  { repositoryRoot, keyFingerprint, gpgHome, image, oldRoot },
+  dependencies,
+) {
   const generated = new Date().toISOString();
   await runImageGeneration({
     repositoryRoot,

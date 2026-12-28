@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
-import validateImageRecord from "./image.mjs";
 import setupPublishedMetadataValidator from "./setup.mjs";
 import validatePublishedDocuments from "./documents.mjs";
+import validateCatalogImage from "./catalog-image.mjs";
 export default async function validatePublishedMetadata(
   root,
   {
@@ -14,8 +14,12 @@ export default async function validatePublishedMetadata(
 ) {
   const imageValidator = await setupPublishedMetadataValidator({ schemaRoot, ajv, readFileImpl });
   const failures = await validatePublishedDocuments({ root, schemaRoot, ajv, readFileImpl });
-  const catalog = JSON.parse(await readFileImpl(path.join(root, "metadata/catalog.json"), "utf8"));
-  const imageFailure = await validateImageRecord({ catalog, validator: imageValidator, ajv });
+  const imageFailure = await validateCatalogImage({
+    root,
+    validator: imageValidator,
+    ajv,
+    readFileImpl,
+  });
   if (imageFailure) failures.push(imageFailure);
   if (failures.length)
     throw new Error(`published metadata schema validation failed: ${failures.join("; ")}`);

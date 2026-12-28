@@ -5,7 +5,33 @@ const rollbackGeneration = jest.fn(async (root, generation) => generation);
 jest.unstable_mockModule("../../../src/publish/rollback/run.mjs", () => ({
   default: rollbackGeneration,
 }));
-const { default: rollbackRepository } = await import("../../../src/publish/rollback/cli.mjs");
+const { default: rollbackRepository } =
+  await import("../../../src/publish/rollback/entrypoint.mjs");
+const { default: runRollback } = await import("../../../src/publish/rollback/cli.mjs");
+
+test("uses process arguments and environment by default", async () => {
+  const argv = process.argv;
+  const oldRoot = process.env.NODEJS_REPOSITORY_ROOT;
+  const oldKey = process.env.NODEJS_SIGNING_KEY;
+  const generation = "node-v26.13.1-el10-x86_64-20261119161944";
+  process.argv = [process.execPath, "rollback-repository.mjs", "--generation", generation];
+  process.env.NODEJS_REPOSITORY_ROOT = "/repo";
+  process.env.NODEJS_SIGNING_KEY = "A".repeat(40);
+  try {
+    await runRollback();
+    expect(rollbackGeneration).toHaveBeenCalledWith(
+      "/repo",
+      generation,
+      expect.objectContaining({ keyFingerprint: "A".repeat(40) }),
+    );
+  } finally {
+    process.argv = argv;
+    if (oldRoot === undefined) delete process.env.NODEJS_REPOSITORY_ROOT;
+    else process.env.NODEJS_REPOSITORY_ROOT = oldRoot;
+    if (oldKey === undefined) delete process.env.NODEJS_SIGNING_KEY;
+    else process.env.NODEJS_SIGNING_KEY = oldKey;
+  }
+});
 
 test.each([
   { label: "configured", repositoryRoot: path.resolve("/repo"), useDefaultInputs: false },

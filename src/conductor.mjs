@@ -9,6 +9,7 @@ import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
 import runConductorBoundary from "./conductor/failure-handling.mjs";
 import validateConductorPreflight from "./conductor/runtime/preflight.mjs";
 import recoverNoOpRelease from "./conductor/release/no-op.mjs";
+import formatDryRunStatus from "./conductor/dry-run.mjs";
 export default async function runConductor({
   root,
   repositoryRoot,
@@ -50,9 +51,7 @@ export default async function runConductor({
           discoverNpm: discoverLatestNpm,
         });
       if (dryRun) {
-        console.log(
-          `[conductor] dry-run passed; ${plan.noOp ? "no build is needed" : `would build RPM=${plan.buildRpm} and image=${plan.buildImage}`}`,
-        );
+        console.log(formatDryRunStatus(plan));
         return;
       }
       if (plan.noOp) {
