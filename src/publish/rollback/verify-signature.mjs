@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import validateGenerationSignatureStatus from "./signature/status.mjs";
 
 export default function verifyGenerationSignature(
   signature,
@@ -17,12 +18,5 @@ export default function verifyGenerationSignature(
     throw new Error(
       `generation signature verification failed: ${result.stderr || "unknown error"}`,
     );
-  const validSignature = String(result.stdout || "")
-    .split("\n")
-    .find((line) => line.startsWith("[GNUPG:] VALIDSIG "));
-  const fields = validSignature?.trim().split(/\s+/) || [];
-  const signer = fields[2];
-  const primaryFingerprint = fields.length > 11 ? fields.at(-1) : signer;
-  if (primaryFingerprint !== keyFingerprint)
-    throw new Error("generation signature was not made by the trusted release signing key");
+  validateGenerationSignatureStatus(result.stdout, keyFingerprint);
 }
