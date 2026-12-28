@@ -119,6 +119,19 @@ test("keeps a holder with no valid expiration time locked", async () => {
   }
 });
 
+test("rejects a Lease claim when the API returns another holder", async () => {
+  read.mockReturnValue("token");
+  execute.mockImplementation((_command, args) => {
+    if (args.includes("PUT"))
+      return `${JSON.stringify({
+        metadata: { resourceVersion: "2" },
+        spec: { holderIdentity: "other-run" },
+      })}\n200`;
+    return `${JSON.stringify({ metadata: { resourceVersion: "1" }, spec: {} })}\n200`;
+  });
+  await expect(publicationLock(settings).acquireLock()).rejects.toThrow("lock is held");
+});
+
 test("reports renewal failures after releasing the Lease", async () => {
   let lease = { metadata: { resourceVersion: "1" }, spec: {} };
   let renew;

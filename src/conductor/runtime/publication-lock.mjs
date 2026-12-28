@@ -36,9 +36,12 @@ export default function publicationLock({
     );
   }
 
-  function ownsLease(lease, previousResourceVersion) {
+  function ownsLease(lease, expectedSpec, previousResourceVersion) {
     return Boolean(
-      lease?.spec?.holderIdentity === runId &&
+      lease?.spec?.holderIdentity === expectedSpec.holderIdentity &&
+      lease.spec?.acquireTime === expectedSpec.acquireTime &&
+      lease.spec?.renewTime === expectedSpec.renewTime &&
+      lease.spec?.leaseDurationSeconds === expectedSpec.leaseDurationSeconds &&
       lease.metadata?.resourceVersion &&
       (previousResourceVersion === undefined ||
         lease.metadata.resourceVersion !== previousResourceVersion),
@@ -51,7 +54,7 @@ export default function publicationLock({
       throw new Error("Publication lock ownership changed");
     lease.spec.renewTime = new Date().toISOString().replace("Z", "000Z");
     const updated = request("PUT", lease);
-    if (!ownsLease(updated, lease.metadata.resourceVersion))
+    if (!ownsLease(updated, lease.spec, lease.metadata.resourceVersion))
       throw new Error("Publication lock ownership changed");
     renewalError = undefined;
   }
@@ -66,7 +69,7 @@ export default function publicationLock({
     spec.renewTime = spec.acquireTime;
     spec.leaseDurationSeconds = 90;
     const claimed = request("PUT", lease);
-    if (!ownsLease(claimed)) throw new Error("Publication lock is held");
+    if (!ownsLease(claimed, lease.spec)) throw new Error("Publication lock is held");
     renewalTimer = interval(() => {
       try {
         renewLock();
