@@ -1,4 +1,4 @@
-import path from "node:path";
+import processFailureName from "./process/name.mjs";
 
 export default function formatProcessFailure({
   command,
@@ -7,5 +7,5 @@ export default function formatProcessFailure({
   failureDetail,
   failureName,
 }) {
-  return `${failureName || path.basename(command)} exited with code ${code ?? "signal"} ${signal || ""}${failureDetail}`;
+  return `${processFailureName(command, failureName)} exited with code ${code ?? "signal"} ${signal || ""}${failureDetail}`;
 }

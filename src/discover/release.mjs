@@ -1,8 +1,8 @@
-const RELEASE_INDEX_URL = "https://nodejs.org/dist/index.json";
+import releaseIndexUrl from "./release/url.mjs";
 import selectNodeRelease from "./select-release.mjs";
 
 export default async function discoverLatestRelease(fetchImpl = fetch, requestedVersion = null) {
-  const response = await fetchImpl(RELEASE_INDEX_URL, {
+  const response = await fetchImpl(releaseIndexUrl, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(30_000),
   });
