@@ -6,7 +6,7 @@ import generateReleaseReport from "./report/generate.mjs";
 import runRelease from "./conductor/release/run.mjs";
 import conductorRuntime from "./conductor/runtime.mjs";
 import createConductorDependencies from "./conductor/runtime/dependencies.mjs";
-import runConductorBoundary from "./conductor/failure-handling.mjs";
+import runConductorWithBoundary from "./conductor/boundary.mjs";
 import validateConductorPreflight from "./conductor/runtime/preflight.mjs";
 import recoverNoOpRelease from "./conductor/release/no-op.mjs";
 import formatDryRunStatus from "./conductor/dry-run.mjs";
@@ -20,8 +20,6 @@ export default async function runConductor({
   lockPath,
   runId,
 }) {
-  let stage = "preflight";
-  let lockHeld = false;
   const { hasDiscordWebhook, notifyConductor, commands } = createConductorDependencies();
   const runtime = conductorRuntime({
     root,
@@ -34,9 +32,14 @@ export default async function runConductor({
   });
   const { checkpoint, acquireLock, releaseLock, saveState } = runtime;
   const { getBaseImageDigest, waitForPublishedRelease, runNode, runNodeCapture } = runtime;
-  await runConductorBoundary({
-    run: async () => {
-      lockHeld = await acquireLock(lockPath);
+  await runConductorWithBoundary({
+    lockPath,
+    acquireLock,
+    releaseLock,
+    dryRun,
+    runId,
+    notifyConductor,
+    run: async ({ setStage }) => {
       await validateConductorPreflight({ dryRun, hasDiscordWebhook });
       const { release, npmRelease, currentBaseDigest, plan, nodeVersion } =
         await prepareReleasePlan({
@@ -44,9 +47,7 @@ export default async function runConductor({
           runId,
           getBaseImageDigest,
           saveState,
-          setStage: (value) => {
-            stage = value;
-          },
+          setStage,
           discoverNode: discoverLatestRelease,
           discoverNpm: discoverLatestNpm,
         });
@@ -65,9 +66,7 @@ export default async function runConductor({
           runNode,
           saveState,
           notifyConductor,
-          setStage: (value) => {
-            stage = value;
-          },
+          setStage,
         });
         return;
       }
@@ -89,14 +88,8 @@ export default async function runConductor({
         checkpoint,
         generateReleaseReport,
         notifyConductor,
-        setStage: (value) => {
-          stage = value;
-        },
+        setStage,
       });
-    },
-    getFailureState: () => ({ stage, dryRun, runId, notifyConductor }),
-    cleanup: async () => {
-      if (lockHeld) await releaseLock(lockPath);
     },
   });
 }

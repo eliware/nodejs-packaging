@@ -1,5 +1,4 @@
-import path from "node:path";
-import validateGenerationId from "./generation-id.mjs";
+import resolveGenerationRoot from "./validation/input.mjs";
 import validateGenerationIntegrity from "./validation/integrity.mjs";
 import validateAndReadGenerationMetadata from "./validation/metadata.mjs";
 
@@ -9,8 +8,7 @@ export default async function validateGeneration(
   load,
   dependencies = {},
 ) {
-  validateGenerationId(generation);
-  const root = path.join(repositoryRoot, ".generations", generation);
+  const root = resolveGenerationRoot(repositoryRoot, generation);
   const { manifest, manifestPath } = await validateAndReadGenerationMetadata(
     root,
     generation,
