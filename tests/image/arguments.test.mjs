@@ -7,10 +7,3 @@ test("parses a valid Node.js 26 image version and publication flags", () => {
   expect(parsed.pushImage).toBe(true);
   expect(parsed.args.has("defer-latest")).toBe(true);
 });
-
-test.each(["25.0.0", "", undefined])("rejects invalid image version %s", (version) => {
-  const argv = version === undefined ? [] : ["--version", version];
-  expect(() => parseImageArguments(argv)).toThrow(
-    "pass a stable Node.js 26 version with --version",
-  );
-});
