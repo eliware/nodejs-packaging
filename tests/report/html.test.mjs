@@ -27,3 +27,17 @@ test("shows the published state when the run changes the image", () => {
   });
   expect(html).toContain("<strong>Published</strong>");
 });
+
+test("escapes status text and color markup", () => {
+  const html = renderReleaseCardHtml({
+    logoData: "logo",
+    status: "<script>bad</script>",
+    statusColor: "red</style><script>bad</script>",
+    details: [],
+    runId: "run-1",
+    reason: "test",
+    changed: false,
+  });
+  expect(html).toContain("&lt;script&gt;bad&lt;/script&gt;");
+  expect(html).not.toContain("</style><script>");
+});
