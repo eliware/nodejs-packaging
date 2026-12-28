@@ -4,32 +4,27 @@
 
 ### Added
 
-- The conductor runs in a versioned container published to `ghcr.io/eliware/nodejs-packaging` after tests pass.
-- The image pipeline supports remote BuildKit workers and `skopeo` without a Docker socket.
-- Kubernetes runs use a publication Lease and durable run state.
-- A separate live repository checkout can receive a fast-forward pull after the staging push succeeds.
-- The conductor can send each notification to multiple configured Discord webhooks.
+- The workflow publishes a versioned conductor container to `ghcr.io/eliware/nodejs-packaging` after tests pass.
+- BuildKit can use remote workers and `skopeo` without a Docker socket.
+- Kubernetes runs use a publication Lease and durable conductor state.
+- Operators can sync a separate live repository checkout after the staging push.
+- The conductor can send notifications to multiple Discord webhooks.
 
 ### Changed
 
-- For a container run, set `NODEJS_REPOSITORY_ROOT` to a staging checkout on durable storage.
-- To sync a live checkout, set `NODEJS_LIVE_REPOSITORY_ROOT`. The staging push no longer triggers a knit deployment.
-- The container workflow publishes versioned conductor images. It does not deploy those images.
-- Image builds check Node.js, npm, and npx before publication and verify the registry digest.
-- The conductor writes run state and logs to configurable paths and starts wet work only after its preflight passes.
-- The conductor no longer creates GitHub issue notices for image publication.
-- The packaging workflow no longer uses knit to deploy repository pushes.
-- The conductor container release uses package version tag `v27.0.0`.
-- Reader-facing documentation uses lowercase eliware project names.
+- The conductor keeps run state and logs at configurable paths and starts wet work after preflight passes.
+- A wet no-op verifies the recorded versioned image digest before updating the GHCR `latest` tag.
+- The conductor updates `latest` after the repository push and retries a failed update on a later no-op run.
+- The package and conductor image use version `27.0.0` and tag `v27.0.0`.
+- Container publication does not deploy the conductor or runtime image.
 
 ### Fixed
 
-- A wet no-op verifies the versioned image digest before it updates `latest`.
 - Image records must match the published RPM checksum and repository generation.
-- Rollback rejects unsafe paths and preserves recovery data when activation fails.
 - Failed Lease renewals stop release work, and expired BuildKit worker Leases can be reclaimed.
-- The conductor pulls the live repository checkout after the staging push succeeds.
-- The conductor waits for command output handlers and reports their failures when the process exits.
+- Rollback rejects unsafe paths and preserves recovery data when activation fails.
+- The conductor redacts command output and reports failures from output handlers.
+- The packaging workflow no longer deploys repository pushes through knit.
 
 ## 26.0.0 — 2026-12-27
 
