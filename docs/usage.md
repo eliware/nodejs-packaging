@@ -40,7 +40,7 @@ Set these environment variables when their defaults do not match the host:
 | `NODEJS_GNUPGHOME`                 | `/var/lib/eliware/nodejs-signing/gnupg`       | Optional. Set the GnuPG home that contains the private signing key.            |
 | `NODEJS_SOURCE_DIR`                | `.state/sources` in this checkout             | Optional. Set the verified source archive cache path.                          |
 | `NODEJS_CONDUCTOR_STATE_ROOT`      | `/var/lib/eliware/nodejs-packaging/conductor` | Optional. Set the conductor lock and state path.                               |
-| `NODEJS_CONDUCTOR_LOG_ROOT`        | `artifacts/logs`                              | Optional. Set the directory for command logs.                                  |
+| `NODEJS_CONDUCTOR_LOG_ROOT`        | `artifacts/logs` under the conductor root     | Optional. Set the directory for command logs.                                  |
 | `NODEJS_PUBLICATION_LEASE`         | None                                          | Required in Kubernetes. Set the publication Lease name.                        |
 | `NODEJS_PUBLICATION_NAMESPACE`     | None                                          | Required with the publication Lease. Set its namespace.                        |
 | `CHROME_BIN`                       | `/usr/bin/google-chrome`                      | Optional. Set the Chrome executable used to create release cards.              |
