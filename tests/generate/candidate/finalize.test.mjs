@@ -8,7 +8,7 @@ jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:fs", () => ({ createReadStream: fs.createReadStream }));
 const { default: finalizeCandidate } = await import("../../../src/generate/candidate/finalize.mjs");
 
-test("writes candidate checksums, manifest, and repository index", async () => {
+test("writes candidate checksums and manifest", async () => {
   const candidate = "/virtual/candidate";
   const rpmDirectory = path.join(candidate, "el10/x86_64/stable");
   await fs.mkdir(path.join(candidate, "metadata"), { recursive: true });
@@ -40,7 +40,4 @@ test("writes candidate checksums, manifest, and repository index", async () => {
   await expect(fs.readFile(path.join(rpmDirectory, "SHA256SUMS"), "utf8")).resolves.toContain(
     "node.rpm",
   );
-  await expect(
-    fs.stat(path.join(candidate, "metadata/repository-index.json")),
-  ).resolves.toBeDefined();
 });

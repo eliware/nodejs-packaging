@@ -2,7 +2,6 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import generateFilesModule from "../files.mjs";
 import listFiles from "../list-files.mjs";
-import writeRepositoryIndex from "../write-index.mjs";
 
 const { hashFile } = generateFilesModule();
 
@@ -30,5 +29,4 @@ export default async function finalizeCandidate({
     path.join(candidate, "metadata/release-manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,
   );
-  await writeRepositoryIndex({ directory: candidate, generated: generated.toISOString() });
 }

@@ -3,6 +3,7 @@ import writeReleaseRecords from "./records.mjs";
 import finalizeCandidate from "./candidate/finalize.mjs";
 import withCandidateStaging from "./candidate/staging.mjs";
 import prepareCandidateRpm from "./candidate/rpm-input.mjs";
+import writeRepositoryIndex from "./write-index.mjs";
 export default async function generateCandidate({
   root,
   version,
@@ -40,6 +41,7 @@ export default async function generateCandidate({
       generationId,
       generated: now,
     });
+    await writeRepositoryIndex({ directory: candidate, generated: now.toISOString() });
     return { output: outputRoot, generation_id: generationId, rpm: rpmRecordUpdated };
   });
 }
