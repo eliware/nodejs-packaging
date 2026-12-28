@@ -8,7 +8,7 @@ jest.unstable_mockModule("node:fs/promises", () => fs);
 const { default: assertSafeRepositoryPaths } =
   await import("../../../src/publish/release/paths.mjs");
 
-test("allows missing, empty, and non-directory public paths", async () => {
+test("allows missing and empty public paths", async () => {
   const root = "/virtual/release-paths-safe";
   await assertSafeRepositoryPaths(root);
   await fs.mkdir(path.join(root, "el10/x86_64/stable"), { recursive: true });
@@ -16,10 +16,14 @@ test("allows missing, empty, and non-directory public paths", async () => {
   await assertSafeRepositoryPaths(root);
   await fs.rm(path.join(root, "el10"), { recursive: true, force: true });
   await fs.rm(path.join(root, "metadata"), { recursive: true, force: true });
-  await fs.writeFile(path.join(root, "el10"), "file");
+  await assertSafeRepositoryPaths(root);
+});
+
+test("rejects non-directory public paths", async () => {
+  const root = "/virtual/release-paths-files";
   await fs.mkdir(path.join(root, "metadata"), { recursive: true });
   await fs.writeFile(path.join(root, "metadata/releases"), "file");
-  await assertSafeRepositoryPaths(root);
+  await expect(assertSafeRepositoryPaths(root)).rejects.toThrow("metadata path is not empty");
 });
 
 test("rejects populated stable and metadata directories", async () => {

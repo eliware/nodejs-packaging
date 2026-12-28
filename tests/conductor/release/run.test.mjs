@@ -134,6 +134,24 @@ test("reuses the published RPM when the base image changes", async () => {
   }
 });
 
+test("passes the configured live checkout to the repository publisher", async () => {
+  const { options, root, calls } = await createOptions({ buildRpm: false });
+  options.liveRepositoryRoot = "/live/repository";
+  try {
+    await runRelease(options);
+    expect(calls).toContainEqual([
+      "bin/commit-publish-repository.mjs",
+      [],
+      {
+        NODEJS_REPOSITORY_ROOT: options.repositoryRoot,
+        NODEJS_LIVE_REPOSITORY_ROOT: "/live/repository",
+      },
+    ]);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test("rejects an image record without a successful publication", async () => {
   const { options, root } = await createOptions({ buildRpm: false, reason: "base-image-update" });
   try {

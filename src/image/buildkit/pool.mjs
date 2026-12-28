@@ -24,8 +24,13 @@ export default async function withBuilder(task, options = {}) {
       let result;
       let taskError;
       try {
-        result = await task(`tcp://${name}.arc-build.svc:1234`, controller.signal);
-        if (renewalError) throw renewalError;
+        const abortTask = new Promise((_, reject) => {
+          controller.signal.addEventListener("abort", () => reject(renewalError), { once: true });
+        });
+        result = await Promise.race([
+          abortTask,
+          Promise.resolve().then(() => task(`tcp://${name}.arc-build.svc:1234`, controller.signal)),
+        ]);
       } catch (error) {
         taskError = error;
       }

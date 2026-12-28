@@ -208,13 +208,12 @@ test("removes an empty stable pointer before replacing it", async () => {
   }
 });
 
-test("replaces an existing file metadata pointer", async () => {
+test("rejects an existing file metadata pointer", async () => {
   const { candidate, root } = await setup();
   await fs.writeFile(path.join(root, "metadata/provenance"), "old pointer");
   const output = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
   try {
-    await runWithEnv(candidate, root);
-    expect((await fs.lstat(path.join(root, "metadata/provenance"))).isSymbolicLink()).toBe(true);
+    await expect(runWithEnv(candidate, root)).rejects.toThrow("metadata path is not empty");
   } finally {
     output.mockRestore();
     delete process.env.NODEJS_SIGNING_KEY;

@@ -7,6 +7,7 @@ export default async function runRelease(options) {
     npmRelease,
     currentBaseDigest,
     repositoryRoot,
+    liveRepositoryRoot,
     root,
     runId,
     runNode,
@@ -106,6 +107,7 @@ export default async function runRelease(options) {
   setStage("repository-commit-push");
   await runNode("bin/commit-publish-repository.mjs", [], {
     NODEJS_REPOSITORY_ROOT: repositoryRoot,
+    ...(liveRepositoryRoot ? { NODEJS_LIVE_REPOSITORY_ROOT: liveRepositoryRoot } : {}),
   });
   await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
   await notifyConductor({

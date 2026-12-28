@@ -53,6 +53,25 @@ test("aborts on renewal failure and keeps the lease for recovery", async () => {
   expect(clear).toHaveBeenCalledWith(1);
 });
 
+test("stops waiting for a build after renewal fails", async () => {
+  let renew;
+  const lease = jest.fn((action) => action !== "renew");
+  const task = jest.fn(() => {
+    renew();
+    return new Promise(() => {});
+  });
+  await expect(
+    withBuilder(task, {
+      leaseFactory: () => lease,
+      interval: (callback) => {
+        renew = callback;
+        return 2;
+      },
+      clear: jest.fn(),
+    }),
+  ).rejects.toThrow("BuildKit Lease ownership changed");
+});
+
 test("renews the reservation while the build runs", async () => {
   let renew;
   const lease = jest.fn().mockReturnValue(true);
