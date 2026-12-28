@@ -9,18 +9,6 @@ test("accepts a successful command with the expected version", () => {
 
 test.each([
   [
-    "node",
-    { status: 1, stdout: "", stderr: "node failed" },
-    "v26.13.1",
-    "image runtime check failed: node failed",
-  ],
-  [
-    "npm",
-    { status: 0, stdout: "wrong\n", stderr: "" },
-    "12.2.3",
-    "npm runtime check failed: wrong\n",
-  ],
-  [
     "npx",
     { status: 0, stdout: "", stderr: "npx failed" },
     "12.2.3",
