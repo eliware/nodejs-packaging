@@ -55,7 +55,25 @@
     },
     "images": {
       "type": "array",
-      "items": { "$ref": "https://eliware.org/schemas/nodejs/image-record-0.1.0.json" }
+      "items": {
+        "$ref": "https://eliware.org/schemas/nodejs/image-record-0.1.0.json#/$defs/record",
+        "type": "object",
+        "properties": {
+          "node_version": {
+            "type": "string",
+            "pattern": "^26\\.[0-9]+\\.[0-9]+$"
+          },
+          "local_image_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "generated": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "unevaluatedProperties": false
+      }
     }
   },
   "$defs": {

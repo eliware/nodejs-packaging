@@ -1,3 +1,5 @@
+import publishedCatalog from "../../../test-fixtures/published-repository/metadata/catalog.json" with { type: "json" };
+import addFormats from "ajv-formats";
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -91,12 +93,14 @@ test("registers the local image schema for release-record references", async () 
 
 test("accepts the seed catalog before the first stable release", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajv);
   ajv.addSchema(imageRecordSchema);
   expect(ajv.validate(catalogSchema, seedCatalog)).toBe(true);
 });
 
 test("requires an image history list in every catalog", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajv);
   ajv.addSchema(imageRecordSchema);
   const catalog = structuredClone(seedCatalog);
   delete catalog.images;
@@ -105,10 +109,22 @@ test("requires an image history list in every catalog", () => {
 
 test("rejects inconsistent stable availability fields", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajv);
   ajv.addSchema(imageRecordSchema);
   for (const stable of [
     { available: false, latest: null, items: [{ node_version: "26.1.0" }] },
     { available: true, latest: null, items: [] },
   ])
     expect(ajv.validate(catalogSchema, { ...seedCatalog, stable })).toBe(false);
+});
+
+test("accepts publisher history fields only in the catalog image list", () => {
+  const ajv = new Ajv2020({ strict: false });
+  addFormats(ajv);
+  ajv.addSchema(imageRecordSchema);
+  const catalog = structuredClone(publishedCatalog);
+  expect(ajv.validate(catalogSchema, catalog)).toBe(true);
+  expect(ajv.validate(imageRecordSchema, catalog.images[0])).toBe(false);
+  catalog.images[0].unknown = true;
+  expect(ajv.validate(catalogSchema, catalog)).toBe(false);
 });

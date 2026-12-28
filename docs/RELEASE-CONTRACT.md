@@ -78,6 +78,8 @@ Use `metadata_version` for the metadata schema. Use schema version `0.1.0`.
 Include source, package, target, validation, provenance, and generation fields in every release record.
 Include the image repository, tag, digest, base image digest, validation result, and provenance path in every image record.
 
+Catalog history entries in `images` also support `node_version`, `local_image_id`, and `generated`.
+
 Reject missing or unsupported metadata versions. Write metadata atomically.
 Sign RPM files, RPM repository metadata, release manifests, and provenance records.
 

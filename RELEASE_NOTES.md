@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- Catalog validation accepts the image history fields that the publisher writes.
 - Image records must match the published RPM checksum and repository generation.
 - Failed Lease renewals stop release work, and expired BuildKit worker Leases can be reclaimed.
 - Rollback rejects unsafe paths and preserves recovery data when activation fails.
