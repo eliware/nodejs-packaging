@@ -4,6 +4,7 @@ import recoverNoOpRelease from "../../../src/conductor/release/no-op.mjs";
 test("commits repository recovery before promoting latest and notifying", async () => {
   const runNode = jest.fn(async () => {});
   const notifyConductor = jest.fn();
+  const saveState = jest.fn();
   const stages = [];
   await recoverNoOpRelease({
     release: { node_version: "26.15.1" },
@@ -13,6 +14,7 @@ test("commits repository recovery before promoting latest and notifying", async 
     repositoryRoot: "/stage/repository",
     liveRepositoryRoot: "/live/repository",
     runNode,
+    saveState,
     notifyConductor,
     setStage: (stage) => stages.push(stage),
   });
@@ -28,6 +30,9 @@ test("commits repository recovery before promoting latest and notifying", async 
     ["bin/build-image.mjs", ["--version", "26.15.1", "--publish-latest"]],
   ]);
   expect(stages).toEqual(["repository-commit-push", "image-latest"]);
+  expect(saveState).toHaveBeenCalledWith(
+    expect.objectContaining({ run_id: "run-1", stage: "complete", node_version: "26.15.1" }),
+  );
   expect(notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
       title: "No updates available",
@@ -51,6 +56,7 @@ test("does not promote latest when repository recovery fails", async () => {
       nodeVersion: "26.15.1",
       repositoryRoot: "/stage/repository",
       runNode,
+      saveState: jest.fn(),
       notifyConductor,
       setStage: jest.fn(),
     }),

@@ -6,6 +6,7 @@ export default async function recoverNoOpRelease({
   repositoryRoot,
   liveRepositoryRoot,
   runNode,
+  saveState,
   notifyConductor,
   setStage,
 }) {
@@ -16,6 +17,13 @@ export default async function recoverNoOpRelease({
   });
   setStage("image-latest");
   await runNode("bin/build-image.mjs", ["--version", nodeVersion, "--publish-latest"]);
+  await saveState({
+    run_id: runId,
+    stage: "complete",
+    node_version: nodeVersion,
+    npm_version: npmRelease.version,
+    completed: new Date().toISOString(),
+  });
   await notifyConductor({
     title: "No updates available",
     description: "No package or image changes were found. The mutable image tag was synchronized.",

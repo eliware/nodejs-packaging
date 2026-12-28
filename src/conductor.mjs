@@ -64,6 +64,7 @@ export default async function runConductor({
           repositoryRoot,
           liveRepositoryRoot,
           runNode,
+          saveState,
           notifyConductor,
           setStage: (value) => {
             stage = value;

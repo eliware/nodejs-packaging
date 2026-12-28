@@ -1,7 +1,7 @@
 import { expect, test } from "@jest/globals";
 import redactCommandOutput from "../../../src/conductor/commands/redact.mjs";
 
-test("redacts secret environment values and ignores short or unrelated values", () => {
+test("redacts secret environment values and keeps unrelated values", () => {
   const output = redactCommandOutput("secret token-value short ordinary number", {
     API_KEY: "secret",
     ACCESS_TOKEN: "token-value",
@@ -11,7 +11,7 @@ test("redacts secret environment values and ignores short or unrelated values", 
   });
   expect(output).not.toContain("secret");
   expect(output).not.toContain("token-value");
-  expect(output).toContain("short");
+  expect(output).not.toContain("short");
   expect(output).toContain("ordinary");
   expect(output).toContain("number");
 });
