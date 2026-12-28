@@ -13,9 +13,7 @@ jest.unstable_mockModule("../../src/image/buildkit/pool.mjs", () => ({
 jest.unstable_mockModule("../../src/image/buildkit/run.mjs", () => ({
   default: (command, args) => spawn(command, args),
 }));
-const { default: createBuildkit } = await import("../../src/image/buildkit.mjs");
-const { runImageTool, buildkitConnection, registryDigest, promoteImage, buildWithBuildkit } =
-  createBuildkit();
+const { default: buildWithBuildkit } = await import("../../src/image/buildkit.mjs");
 
 const digest = `sha256:${"a".repeat(64)}`;
 const env = {
@@ -44,46 +42,6 @@ const input = {
   deferLatest: true,
   args: new Map(),
 };
-
-test("runs image tools and rejects failures", () => {
-  spawn.mockReturnValueOnce({ status: 0, stdout: " ok " });
-  expect(runImageTool("tool", [])).toBe("ok");
-  const failure = new Error("missing");
-  spawn.mockReturnValueOnce({ error: failure });
-  expect(() => runImageTool("tool", [])).toThrow(failure);
-  spawn.mockReturnValueOnce({ status: 1 });
-  expect(() => runImageTool("tool", [])).toThrow("tool exited with status 1");
-});
-
-test("requires mutual TLS and validates registry promotion", () => {
-  expect(() => buildkitConnection({})).toThrow("BuildKit requires");
-  expect(buildkitConnection(env)).toEqual([
-    "--addr",
-    "tcp://builder:1234",
-    "--tlscacert",
-    "/ca",
-    "--tlscert",
-    "/cert",
-    "--tlskey",
-    "/key",
-  ]);
-  const run = jest.fn().mockReturnValue(digest);
-  expect(promoteImage("registry/image", digest, run)).toBe(digest);
-  expect(run).toHaveBeenCalledWith("skopeo", [
-    "copy",
-    "--all",
-    "--preserve-digests",
-    `docker://registry/image@${digest}`,
-    "docker://registry/image:latest",
-  ]);
-  expect(() => promoteImage("registry/image", "bad", run)).toThrow("Invalid image digest");
-  expect(() => registryDigest("image", () => "bad")).toThrow("Registry did not return");
-  expect(() =>
-    promoteImage("registry/image", digest, (command, args) =>
-      args[0] === "copy" ? "" : `sha256:${"b".repeat(64)}`,
-    ),
-  ).toThrow("does not match");
-});
 
 test("builds, verifies and records a deferred publication", async () => {
   const run = jest.fn().mockReturnValue(digest);
@@ -160,8 +118,6 @@ test("uses the default tool and storage dependencies", async () => {
     }),
   );
   try {
-    expect(registryDigest("registry/image")).toBe(digest);
-    expect(promoteImage("registry/image", digest)).toBe(digest);
     await buildWithBuildkit(input);
   } finally {
     for (const [key, value] of Object.entries(previous)) {

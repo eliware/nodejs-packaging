@@ -1,5 +1,5 @@
-import createBuildkit from "../buildkit.mjs";
+import buildWithBuildkit from "../buildkit.mjs";
 
 export default async function buildBuildkitBackend(input) {
-  await createBuildkit().buildWithBuildkit(input);
+  await buildWithBuildkit(input);
 }

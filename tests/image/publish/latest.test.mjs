@@ -4,8 +4,11 @@ const runDocker = jest.fn();
 const publishImage = jest.fn();
 const promoteImage = jest.fn();
 const registryDigest = jest.fn();
-jest.unstable_mockModule("../../../src/image/buildkit.mjs", () => ({
+jest.unstable_mockModule("../../../src/image/buildkit/registry.mjs", () => ({
   default: () => ({ promoteImage, registryDigest }),
+}));
+jest.unstable_mockModule("../../../src/image/buildkit/tools.mjs", () => ({
+  default: () => ({ runImageTool: jest.fn() }),
 }));
 jest.unstable_mockModule("../../../src/image/docker.mjs", () => ({ default: runDocker }));
 jest.unstable_mockModule("../../../src/image/publish.mjs", () => ({ default: publishImage }));

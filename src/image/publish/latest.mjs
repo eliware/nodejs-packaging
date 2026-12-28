@@ -1,10 +1,13 @@
 import runDocker from "../docker.mjs";
 import publishImage from "../publish.mjs";
-import createBuildkit from "../buildkit.mjs";
+import createBuildkitRegistry from "../buildkit/registry.mjs";
+import createBuildkitTools from "../buildkit/tools.mjs";
+
+const { runImageTool } = createBuildkitTools();
 
 export default async function publishLatestImage(image, repository, expectedDigest) {
   if (process.env.NODEJS_IMAGE_BACKEND === "buildkit") {
-    const buildkit = createBuildkit();
+    const buildkit = createBuildkitRegistry(runImageTool);
     if (buildkit.registryDigest(image) !== expectedDigest)
       throw new Error(`versioned image digest does not match ${expectedDigest}`);
     return buildkit.promoteImage(repository, expectedDigest);

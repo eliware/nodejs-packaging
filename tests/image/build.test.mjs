@@ -10,7 +10,7 @@ const execFileSync = jest.fn();
 const publishLatestImageCommand = jest.fn(async () => {});
 const buildWithBuildkit = jest.fn(async () => {});
 jest.unstable_mockModule("../../src/image/buildkit.mjs", () => ({
-  default: () => ({ buildWithBuildkit }),
+  default: buildWithBuildkit,
 }));
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:child_process", () => ({ spawnSync, execFileSync }));

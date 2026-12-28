@@ -9,7 +9,7 @@ import saveBuildkitRecord from "./buildkit/record.mjs";
 
 const { runImageTool, buildkitConnection } = createBuildkitTools();
 
-async function buildWithBuildkit(input, dependencies = {}) {
+export default async function buildWithBuildkit(input, dependencies = {}) {
   const run = dependencies.run || runImageTool;
   const read = dependencies.read || readFile;
   const write = dependencies.write;
@@ -104,16 +104,4 @@ async function buildWithBuildkit(input, dependencies = {}) {
     },
     { save, createRecord, resolveOutputPath },
   );
-}
-
-export default function createBuildkit() {
-  return {
-    runImageTool,
-    buildkitConnection,
-    registryDigest: (image, run = runImageTool) =>
-      createBuildkitRegistry(run).registryDigest(image),
-    promoteImage: (repository, digest, run = runImageTool) =>
-      createBuildkitRegistry(run).promoteImage(repository, digest),
-    buildWithBuildkit,
-  };
 }
